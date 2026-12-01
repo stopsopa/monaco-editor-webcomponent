@@ -12,7 +12,10 @@
       body {
         background: #ffffff;
         color: #000000;
-        font-family: system-ui, -apple-system, sans-serif;
+        font-family:
+          system-ui,
+          -apple-system,
+          sans-serif;
         line-height: 1.5;
         padding: 2rem;
         margin: 0;
@@ -22,7 +25,6 @@
         max-width: 1200px;
         margin: 0 auto;
       }
-
 
       h1 {
         font-size: 2rem;
@@ -228,16 +230,16 @@
                   <code>options.editorOptions.theme</code><br />
                   <code>setMonacoTheme(theme)</code>
                   <div class="description">
-                    Editor color theme. <strong>Global in Monaco:</strong> it changes every Monaco editor on the
-                    page, not only this one. The last value set wins for all of them.
+                    Editor color theme. <strong>Global in Monaco:</strong> it changes every Monaco editor on the page,
+                    not only this one. The last value set wins for all of them.
                   </div>
                 </td>
                 <td>
                   Attribute:<br />
                   <code>theme</code>
                   <div class="description">
-                    Built-in: <code>vs</code>, <code>vs-dark</code>, <code>hc-black</code>, <code>hc-light</code>.
-                    Any other name is passed to Monaco as is (themes registered with
+                    Built-in: <code>vs</code>, <code>vs-dark</code>, <code>hc-black</code>, <code>hc-light</code>. Any
+                    other name is passed to Monaco as is (themes registered with
                     <code>monaco.editor.defineTheme()</code>); an unknown name logs one warning and Monaco shows
                     <code>vs</code>. Removing the attribute changes nothing. Global, see the first column.
                   </div>
@@ -256,16 +258,16 @@
                   <code>mgr.setLanguage(lang)</code><br />
                   <code>options.language</code>
                   <div class="description">
-                    Shared language. It applies to a side only when that side has no language of its own (next
-                    row). Default: <code>javascript</code>. Safe to call before <code>whenReady()</code>.
+                    Shared language. It applies to a side only when that side has no language of its own (next row).
+                    Default: <code>javascript</code>. Safe to call before <code>whenReady()</code>.
                   </div>
                 </td>
                 <td>
                   Attribute:<br />
                   <code>language</code>
                   <div class="description">
-                    Shared language. A side with <code>&lt;script lang&gt;</code> or a per-side property keeps its
-                    own language.
+                    Shared language. A side with <code>&lt;script lang&gt;</code> or a per-side property keeps its own
+                    language.
                   </div>
                 </td>
                 <td>
@@ -284,8 +286,8 @@
                   <code>options.originalLanguage</code><br />
                   <code>options.modifiedLanguage</code>
                   <div class="description">
-                    Per-side language. <strong>Always wins over the shared language</strong>, at creation and on
-                    every later change. Pass <code>undefined</code> to hand the side back to the shared language.
+                    Per-side language. <strong>Always wins over the shared language</strong>, at creation and on every
+                    later change. Pass <code>undefined</code> to hand the side back to the shared language.
                   </div>
                 </td>
                 <td>
@@ -311,9 +313,8 @@
                   <code>options.original</code><br />
                   <code>options.modified</code>
                   <div class="description">
-                    Source texts to calculate diff for. Options and setters win over the declarative scripts.
-                    Setters are safe before <code>whenReady()</code> (the value is used when the editor is
-                    created).
+                    Source texts to calculate diff for. Options and setters win over the declarative scripts. Setters
+                    are safe before <code>whenReady()</code> (the value is used when the editor is created).
                   </div>
                 </td>
                 <td>
@@ -324,8 +325,8 @@
                   <code>el.original</code><br />
                   <code>el.modified</code>
                   <div class="description">
-                    The scripts stay in the DOM. Other <code>&lt;script&gt;</code> children are ignored. The text
-                    cannot contain <code>&lt;/script&gt;</code> - use the properties for such content.
+                    The scripts stay in the DOM. Other <code>&lt;script&gt;</code> children are ignored. The text cannot
+                    contain <code>&lt;/script&gt;</code> - use the properties for such content.
                   </div>
                 </td>
                 <td>
@@ -342,10 +343,10 @@
                   Attribute of the scripts:<br />
                   <code>&lt;script ... data-offset="3"&gt;</code>
                   <div class="description">
-                    Optional, default <code>0</code>. The common indentation of the script content is removed
-                    (so the HTML can be indented freely), then every non-empty line is indented by this many
-                    spaces. Must be a non-negative integer. The line break after the opening tag and the
-                    whitespace before the closing tag are not part of the content.
+                    Optional, default <code>0</code>. The common indentation of the script content is removed (so the
+                    HTML can be indented freely), then every non-empty line is indented by this many spaces. Must be a
+                    non-negative integer. The line break after the opening tag and the whitespace before the closing tag
+                    are not part of the content.
                   </div>
                 </td>
                 <td>-</td>
@@ -359,10 +360,10 @@
                   <code>mgr.onChange(listener)</code><br />
                   <code>options.editorOptions.readOnly</code>
                   <div class="description">
-                    The editor is a <strong>read-only viewer by default</strong>. With
-                    <code>readOnly: false</code> the modified side can be typed in; <code>onChange</code> reports
-                    edits made by the user (not programmatic <code>setOriginal/setModified</code>) with
-                    <code>{ original, modified }</code> and returns an unsubscribe function.
+                    The editor is a <strong>read-only viewer by default</strong>. With <code>readOnly: false</code> the
+                    modified side can be typed in; <code>onChange</code> reports edits made by the user (not
+                    programmatic <code>setOriginal/setModified</code>) with <code>{ original, modified }</code> and
+                    returns an unsubscribe function.
                   </div>
                 </td>
                 <td>
@@ -389,12 +390,12 @@
                   <span class="badge badge-prop">Method</span><br />
                   <code>mgr.whenReady()</code>
                   <div class="description">
-                    Resolves when the editor is mounted. Rejects when the declarative markup is wrong, Monaco
-                    could not be loaded, or the manager was destroyed (<code>MonacoDiffDestroyedError</code>).
+                    Resolves when the editor is mounted. Rejects when the declarative markup is wrong, Monaco could not
+                    be loaded, or the manager was destroyed (<code>MonacoDiffDestroyedError</code>).
                   </div>
                   <div class="return-info">
-                    Returns: <code>Promise&lt;{ monaco, editor, original, modified }&gt;</code> (the two last are
-                    the text models)
+                    Returns: <code>Promise&lt;{ monaco, editor, original, modified }&gt;</code> (the two last are the
+                    text models)
                   </div>
                 </td>
                 <td>
@@ -403,8 +404,8 @@
                   Event:<br />
                   <code>error</code>
                   <div class="description">
-                    Always returns a promise: on an element that is not connected yet it stays pending until the
-                    element is connected and ready. A failed initialisation is also logged and dispatched as an
+                    Always returns a promise: on an element that is not connected yet it stays pending until the element
+                    is connected and ready. A failed initialisation is also logged and dispatched as an
                     <code>error</code> event (<code>e.detail.error</code>).
                   </div>
                 </td>
@@ -439,8 +440,8 @@
                   <code>mgr.getEditor()</code><br />
                   <code>mgr.getMonaco()</code>
                   <div class="description">
-                    Get Monaco editor instance and global Monaco API (<code>null</code> before ready - prefer the
-                    value <code>whenReady()</code> resolves with).
+                    Get Monaco editor instance and global Monaco API (<code>null</code> before ready - prefer the value
+                    <code>whenReady()</code> resolves with).
                   </div>
                 </td>
                 <td>
@@ -459,16 +460,16 @@
                   <span class="badge badge-prop">Method</span><br />
                   <code>mgr.destroy()</code>
                   <div class="description">
-                    Cleans up observers, disposes editor models, frees memory. Safe at any moment (also while
-                    Monaco is still loading) and more than once.
+                    Cleans up observers, disposes editor models, frees memory. Safe at any moment (also while Monaco is
+                    still loading) and more than once.
                   </div>
                 </td>
                 <td>
                   Lifecycle:<br />
                   <code>disconnectedCallback()</code>
                   <div class="description">
-                    Moving the element inside the document keeps the editor. Removing it destroys the editor;
-                    text and per-side languages are remembered and restored when it is attached again.
+                    Moving the element inside the document keeps the editor. Removing it destroys the editor; text and
+                    per-side languages are remembered and restored when it is attached again.
                   </div>
                 </td>
                 <td>
@@ -483,11 +484,11 @@
                   <span class="badge badge-prop">Function</span><br />
                   <code>configureMonaco({ vs, timeoutMs })</code>
                   <div class="description">
-                    Where Monaco is loaded from: one url or a list of <code>.../min/vs</code> base urls tried in
-                    order (self-hosting, pinning a version). Call it before the first editor is created. By
-                    default public CDNs (jsDelivr, unpkg, cdnjs) are tried in order, each with a 15 s timeout. Monaco is loaded through its AMD loader,
-                    which defines global <code>require</code> / <code>define</code>; a Monaco that is already on
-                    the page (<code>window.monaco</code>) is reused.
+                    Where Monaco is loaded from: one url or a list of <code>.../min/vs</code> base urls tried in order
+                    (self-hosting, pinning a version). Call it before the first editor is created. By default public
+                    CDNs (jsDelivr, unpkg, cdnjs) are tried in order, each with a 15 s timeout. Monaco is loaded through
+                    its AMD loader, which defines global <code>require</code> / <code>define</code>; a Monaco that is
+                    already on the page (<code>window.monaco</code>) is reused.
                   </div>
                 </td>
                 <td>
@@ -511,45 +512,45 @@
 
           <ace-editor lang="html">
             <script type="ace">
-&lt;!-- 1. load the component (one file, no build step) -->
-&lt;script
-  type="module"
-  src="https://stopsopa.github.io/monaco-editor-webcomponent/web-component/composite-monaco-diff.js"
->&lt;/script>
+              &lt;!-- 1. load the component (one file, no build step) -->
+              &lt;script
+                type="module"
+                src="https://stopsopa.github.io/monaco-editor-webcomponent/web-component/composite-monaco-diff.js"
+              >&lt;/script>
 
-&lt;!-- 2. use it - the parent decides the size -->
-&lt;div style="height: 400px">
-  &lt;composite-monaco-diff theme="vs-dark" language="javascript">
-    &lt;script type="text/original">
-      const a = 1;
-    &lt;/script>
-    &lt;script type="text/modified">
-      const a = 2;
-    &lt;/script>
-  &lt;/composite-monaco-diff>
-&lt;/div>
+              &lt;!-- 2. use it - the parent decides the size -->
+              &lt;div style="height: 400px">
+                &lt;composite-monaco-diff theme="vs-dark" language="javascript">
+                  &lt;script type="text/original">
+                    const a = 1;
+                  &lt;/script>
+                  &lt;script type="text/modified">
+                    const a = 2;
+                  &lt;/script>
+                &lt;/composite-monaco-diff>
+              &lt;/div>
 
-&lt;!-- 3. optional: drive it from JavaScript -->
-&lt;script type="module">
-  import { MonacoDiffElement } from "https://stopsopa.github.io/monaco-editor-webcomponent/web-component/composite-monaco-diff.js";
+              &lt;!-- 3. optional: drive it from JavaScript -->
+              &lt;script type="module">
+                import { MonacoDiffElement } from "https://stopsopa.github.io/monaco-editor-webcomponent/web-component/composite-monaco-diff.js";
 
-  await customElements.whenDefined(MonacoDiffElement.tagName);
+                await customElements.whenDefined(MonacoDiffElement.tagName);
 
-  const el = document.querySelector(MonacoDiffElement.tagName);
+                const el = document.querySelector(MonacoDiffElement.tagName);
 
-  // properties work at any time, also before the editor is ready
-  el.original = "const a = 1;";
-  el.modified = "const a = 3;";
+                // properties work at any time, also before the editor is ready
+                el.original = "const a = 1;";
+                el.modified = "const a = 3;";
 
-  // full Monaco access
-  const { monaco, editor, original, modified } = await el.whenReady();
+                // full Monaco access
+                const { monaco, editor, original, modified } = await el.whenReady();
 
-  console.log(modified.getValue());
-&lt;/script>
+                console.log(modified.getValue());
+              &lt;/script>
 
-&lt;!-- npm: npm install composite-monaco-diff -->
-&lt;!--   import "composite-monaco-diff";                          registers the element -->
-&lt;!--   import { MonacoDiff } from "composite-monaco-diff/react"; React wrapper -->
+              &lt;!-- npm: npm install composite-monaco-diff -->
+              &lt;!--   import "composite-monaco-diff";                          registers the element -->
+              &lt;!--   import { MonacoDiff } from "composite-monaco-diff/react"; React wrapper -->
             </script>
           </ace-editor>
           <p class="description">
@@ -557,14 +558,15 @@
               href="https://github.com/stopsopa/monaco-editor-webcomponent/blob/main/web-component/CenterAndHeightResizer.ts"
               >CenterAndHeightResizer.ts</a
             >) to give the editor a resizable parent. It is a helper of the demos, not part of the npm package.
-            Attributes: <code>left</code>, <code>center</code>, <code>height</code>. Events:
-            <code>onLeft</code>, <code>onCenter</code>, <code>onHeight</code> (while dragging) and
-            <code>onResizeEnd</code> (once per drag).
+            Attributes: <code>left</code>, <code>center</code>, <code>height</code>. Events: <code>onLeft</code>,
+            <code>onCenter</code>, <code>onHeight</code> (while dragging) and <code>onResizeEnd</code> (once per drag).
           </p>
         </div>
 
         <div class="card">
-          <h2 id="examples">Examples: <a href="https://github.com/stopsopa/monaco-editor-webcomponent/tree/main/docs">source for all</a></h2>
+          <h2 id="examples">
+            Examples: <a href="https://github.com/stopsopa/monaco-editor-webcomponent/tree/main/docs">source for all</a>
+          </h2>
 
           <ul>
             <li>
@@ -589,8 +591,6 @@
         </div>
       </div>
     </div>
-
-
 
     <script
       type="module"

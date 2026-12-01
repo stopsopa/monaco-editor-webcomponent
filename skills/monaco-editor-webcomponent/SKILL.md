@@ -60,12 +60,12 @@ import "composite-monaco-diff"; // registers <composite-monaco-diff>
 - Indentation of the script content is removed automatically; `data-offset="2"` adds 2 spaces back to every line.
 - Text containing `</script>` has to be set from JS.
 
-| Attribute       | Default      | Meaning                                                                             |
-| --------------- | ------------ | ----------------------------------------------------------------------------------- |
+| Attribute       | Default      | Meaning                                                                                                                      |
+| --------------- | ------------ | ---------------------------------------------------------------------------------------------------------------------------- |
 | `language`      | `javascript` | Both sides. Monaco id: `typescript`, `json`, `html`, `css`, `python`, `shell`, `yaml`, `plaintext`... (not `js`, `ts`, `sh`) |
-| `theme`         | `vs`         | `vs`, `vs-dark`, `hc-black`, `hc-light`. **Global**: changes every Monaco editor on the page, last one wins |
-| `editable`      | off          | Modified (right) side can be typed in, `change` event fires                           |
-| `<script lang>` |              | Language of one side only, wins over `language`                                     |
+| `theme`         | `vs`         | `vs`, `vs-dark`, `hc-black`, `hc-light`. **Global**: changes every Monaco editor on the page, last one wins                  |
+| `editable`      | off          | Modified (right) side can be typed in, `change` event fires                                                                  |
+| `<script lang>` |              | Language of one side only, wins over `language`                                                                              |
 
 Attributes can be changed at any time with `setAttribute` / `removeAttribute`.
 

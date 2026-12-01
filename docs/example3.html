@@ -29,11 +29,11 @@
               script.onerror = () => reject(new Error(`Failed to load Monaco loader from ${vsPath}`));
               document.head.appendChild(script);
             });
-            // standard options:
-              // vs
-              // vs-dark
-              // hc-black
-              // hc-light
+          // standard options:
+          // vs
+          // vs-dark
+          // hc-black
+          // hc-light
         </script>
         <script type="text/modified" lang="javascript">
           const loadMonaco = (vsPath = VS_PATH) =>
@@ -55,7 +55,7 @@
               script.onerror = () => reject(new Error(`Failed to load Monaco loader from ${vsPath}`));
               document.head.appendChild(script);
             });
-            /*
+          /*
               standard options:
                 vs
                 vs-dark
@@ -71,10 +71,7 @@
       On your own site use:
       https://stopsopa.github.io/monaco-editor-webcomponent/web-component/composite-monaco-diff.js
     -->
-    <script
-      type="module"
-      src="../web-component/composite-monaco-diff.js"
-    ></script>
+    <script type="module" src="../web-component/composite-monaco-diff.js"></script>
 
     <script type="module" src="../web-component/CenterAndHeightResizer.js"></script>
   </body>

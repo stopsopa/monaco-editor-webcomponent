@@ -36,3 +36,7 @@ lib/utils.js
 test/lib.js
 test/lib.d.ts
 produceRender.js
+
+
+# local symlinks to sibling repos, restored from __linked.json (dangling on CI, breaks the Pages tar)
+/__linked/

@@ -58,6 +58,7 @@ rm -rf package-*
 rm -rf tsconfig*
 rm -rf xx.cjs
 rm -rf noprettier
+rm -rf __linked __linked.json
 
 
 echo 'after clean_before_github_pages'
