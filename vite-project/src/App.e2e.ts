@@ -110,3 +110,64 @@ for (const route of ["composite-monaco-diff", "composite-monaco-diff-attr"]) {
     await expect(page.getByTestId("instance-2")).toBeVisible();
   });
 }
+
+test("merge demo: accept / reject through the ref, props reset the comparison", async ({ page }) => {
+  await page.goto("/vite-project/dist/");
+  await page.getByTestId("composite-monaco-diff-demo-merge").click();
+
+  const summary = page.getByTestId("summary");
+  const result = () => page.evaluate(() => (document.querySelector("composite-monaco-diff") as any).result as string);
+
+  // onChangesUpdate delivered the diff of the initial props
+  await expect(summary).toHaveText("3 changes: 0 accepted, 0 rejected, 3 pending", { timeout: 15_000 });
+
+  await page.getByTestId("accept-0").click();
+  await page.getByTestId("reject-2").click();
+
+  await expect(summary).toHaveText("3 changes: 1 accepted, 1 rejected, 1 pending");
+  await expect(page.getByTestId("status-0")).toHaveText("accepted");
+  expect(await result()).toContain('version: "1.1.0"');
+  expect(await result()).toContain('console.log("stopped");');
+
+  // onResultChange keeps the <ace-editor> in step
+  await expect
+    .poll(() => page.evaluate(() => (document.querySelector('[data-testid="result"]') as any).value as string))
+    .toBe(await result());
+
+  // accept a side, then modify it by hand
+  await page.getByTestId("edit-0").click();
+  await expect(page.getByTestId("edit-text-0")).toHaveValue('  version: "1.1.0",');
+  await page.getByTestId("edit-text-0").fill('  version: "2.0.0-rc.1",');
+  await page.getByTestId("save-0").click();
+
+  await expect(page.getByTestId("status-0")).toHaveText("edited");
+  await expect(summary).toHaveText("3 changes: 0 accepted, 1 rejected, 1 pending, 1 edited");
+  expect(await result()).toContain('  version: "2.0.0-rc.1",');
+
+  await page.getByTestId("accept-all").click();
+  await expect(summary).toHaveText("3 changes: 3 accepted, 0 rejected, 0 pending");
+  expect(await result()).toBe((await getDiffState(page)).modified);
+
+  // a new `modified` prop: new comparison, decisions are gone, result is the original again
+  await page.getByTestId("modified").fill((await getDiffState(page)).original + "\n// added");
+
+  await expect(summary).toHaveText("1 changes: 0 accepted, 0 rejected, 1 pending");
+  expect(await result()).toBe((await getDiffState(page)).original);
+});
+
+test("the dashboard links to every demo page and none of the links is broken", async ({ page, request }) => {
+  await page.goto("/vite-project/dist/");
+
+  const hrefs = await page
+    .locator('a[data-testid^="static-"]')
+    .evaluateAll((links) => links.map((link) => (link as HTMLAnchorElement).href));
+
+  expect(hrefs.length).toBeGreaterThanOrEqual(12);
+
+  for (const href of hrefs) {
+    expect((await request.get(href)).status(), href).toBe(200);
+  }
+
+  await page.getByTestId("static-web-component/web-component/merge/index.html").click();
+  await expect(page).toHaveURL("/web-component/web-component/merge/index.html");
+});

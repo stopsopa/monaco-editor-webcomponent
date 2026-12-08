@@ -21,13 +21,35 @@
  *   editable   boolean. Without it the editor is a read-only viewer. With it the modified side can be
  *              typed in and the element dispatches `change` (detail: { original, modified }).
  *
+ *   resolve    boolean. Resolve mode: BOTH sides can be typed in and every difference gets two arrows -
+ *              `->` in the margin of the original side copies the original block to the modified side,
+ *              `<-` in the margin of the modified side copies the modified block to the original side. Done when
+ *              el.original === el.modified. Every arrow click and keystroke dispatches `change`.
+ *              From code: el.takeOriginal(id) / el.takeModified(id) with an id from el.getChanges().
+ *
  * Properties (all usable before the element is connected / ready):
  *   el.original, el.modified                   text of each side
  *   el.originalLanguage, el.modifiedLanguage   per-side language (undefined = follow `language`)
  *
- * Events:
- *   change   user edited the text (only when `editable`), detail: { original, modified }
- *   error    initialisation failed (wrong markup, Monaco could not be loaded), detail: { error }
+ *   el.result                                  read-only: original + accepted changes (see below)
+ *
+ * Selective merge (accept / reject individual changes; the two sides are never edited by it):
+ *   await el.whenChangesReady()                 the changes of the current texts: [{ id, index, status, kind, ... }]
+ *   el.getChanges()                             same list, synchronously (empty until the diff is computed)
+ *   el.acceptChange(id) / el.rejectChange(id)   one change; returns false for an unknown id
+ *   el.editChange(id, text)                     one change resolved with your own text (status "edited"):
+ *                                               take a side, let the user modify it, pass the outcome here
+ *   el.acceptAllChanges() / el.rejectAllChanges() / el.resetChanges()
+ *   el.getResult()                              the merged text (same as el.result)
+ *   Setting `original` / `modified` to another text (or typing, when `editable`) starts a new comparison:
+ *   new changes with new ids, all pending. Decisions are also gone after the element was removed from the DOM.
+ *
+ * Events (all three merge events bubble, like `change`):
+ *   change          user edited the text (only when `editable`), detail: { original, modified }
+ *   error           initialisation failed (wrong markup, Monaco could not be loaded), detail: { error }
+ *   changesupdate   the list of changes is different (new diff, or a status changed), detail: { changes }
+ *   changeresolve   one change was accepted / rejected / edited, detail: { id, index, previousStatus, status, result, change }
+ *   resultchange    the merged text is different, detail: { result }
  *
  * Lifecycle:
  *   - Moving the element (appendChild to another parent) keeps the same editor and its state.
@@ -53,8 +75,12 @@
 import {
   MonacoDiffManager,
   MonacoDiffDestroyedError,
+  type MonacoDiffChange,
+  type MonacoDiffChangesEvent,
   type MonacoDiffContent,
   type MonacoDiffReady,
+  type MonacoDiffResolveEvent,
+  type MonacoDiffResultEvent,
 } from "./MonacoDiffManager.js";
 
 const th = (msg: string) => new Error(`web-component/composite-monaco-diff.ts error: ${msg}`);
@@ -121,7 +147,7 @@ export class MonacoDiffElement extends HTMLElement {
   static readonly tagName = tagName;
 
   static get observedAttributes(): string[] {
-    return ["theme", "language", "editable"];
+    return ["theme", "language", "editable", "resolve"];
   }
 
   private _container!: HTMLElement;
@@ -164,6 +190,7 @@ export class MonacoDiffElement extends HTMLElement {
       host: this,
       language: this.getAttribute("language") ?? undefined,
       ...stash,
+      resolve: this.hasAttribute("resolve"),
       editorOptions: {
         theme: parseThemeAttribute(this.getAttribute("theme")),
         readOnly: !this.hasAttribute("editable"),
@@ -174,6 +201,18 @@ export class MonacoDiffElement extends HTMLElement {
 
     manager.onChange((content) => {
       this.dispatchEvent(new CustomEvent<MonacoDiffContent>("change", { detail: content, bubbles: true }));
+    });
+
+    manager.onDidUpdateChanges((detail) => {
+      this.dispatchEvent(new CustomEvent<MonacoDiffChangesEvent>("changesupdate", { detail, bubbles: true }));
+    });
+
+    manager.onDidResolveChange((detail) => {
+      this.dispatchEvent(new CustomEvent<MonacoDiffResolveEvent>("changeresolve", { detail, bubbles: true }));
+    });
+
+    manager.onDidChangeResult((detail) => {
+      this.dispatchEvent(new CustomEvent<MonacoDiffResultEvent>("resultchange", { detail, bubbles: true }));
     });
 
     const ready = manager.whenReady();
@@ -208,6 +247,8 @@ export class MonacoDiffElement extends HTMLElement {
       this._manager.setLanguage(newValue ?? undefined);
     } else if (name === "editable") {
       this._manager.setReadOnly(newValue === null);
+    } else if (name === "resolve") {
+      this._manager.setResolveMode(newValue !== null);
     }
   }
 
@@ -256,6 +297,77 @@ export class MonacoDiffElement extends HTMLElement {
       throw th(`<composite-monaco-diff> is not connected to the document - there is no manager yet`);
     }
     return this._manager;
+  }
+
+  /**
+   * Resolves with the changes (hunks) between the two texts once Monaco has computed the diff of the
+   * current texts. Like `whenReady()` it stays pending while the element is not connected.
+   */
+  whenChangesReady(): Promise<MonacoDiffChange[]> {
+    if (this._manager) {
+      return this._manager.whenChangesReady();
+    }
+
+    return this.whenReady().then(() => this.getManager().whenChangesReady());
+  }
+
+  /** The changes of the current comparison with their status. Empty until the diff is computed. */
+  getChanges(): MonacoDiffChange[] {
+    return this._manager ? this._manager.getChanges() : [];
+  }
+
+  /** The merged text: original + accepted changes. Without any decision it is the original text. */
+  getResult(): string {
+    return this._manager ? this._manager.getResult() : (this._stash.original ?? "");
+  }
+
+  /** Same as `getResult()`. Read-only. */
+  get result(): string {
+    return this.getResult();
+  }
+
+  /** Takes the change from `modified` into the result. False when the id is not a change of the current comparison. */
+  acceptChange(id: string): boolean {
+    return this._manager ? this._manager.acceptChange(id) : false;
+  }
+
+  /** Keeps the original text for the change. False when the id is not a change of the current comparison. */
+  rejectChange(id: string): boolean {
+    return this._manager ? this._manager.rejectChange(id) : false;
+  }
+
+  /**
+   * Resolves the change with your own text (a string, or an array of lines) instead of one of the two
+   * sides. False when the id is not a change of the current comparison.
+   */
+  editChange(id: string, content: string | readonly string[]): boolean {
+    return this._manager ? this._manager.editChange(id, content) : false;
+  }
+
+  /**
+   * Edits the modified text: the lines of this change are replaced with the original side's lines.
+   * False when the id is not a change of the current comparison or the editor is not ready.
+   */
+  takeOriginal(id: string): boolean {
+    return this._manager ? this._manager.takeOriginal(id) : false;
+  }
+
+  /** Edits the original text: the lines of this change are replaced with the modified side's lines. */
+  takeModified(id: string): boolean {
+    return this._manager ? this._manager.takeModified(id) : false;
+  }
+
+  acceptAllChanges(): void {
+    this._manager?.acceptAllChanges();
+  }
+
+  rejectAllChanges(): void {
+    this._manager?.rejectAllChanges();
+  }
+
+  /** Every change back to `pending`, the result back to the original text. */
+  resetChanges(): void {
+    this._manager?.resetChanges();
   }
 
   /** Text of the original (left) side. */

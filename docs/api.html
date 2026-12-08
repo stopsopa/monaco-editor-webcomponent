@@ -478,7 +478,140 @@
                 </td>
               </tr>
 
-              <!-- 10. configureMonaco -->
+              <!-- 10. selective merge -->
+              <tr>
+                <td>
+                  <span class="badge badge-prop">Methods</span><br />
+                  <code>mgr.whenChangesReady()</code><br />
+                  <code>mgr.getChanges()</code><br />
+                  <code>mgr.acceptChange(id)</code><br />
+                  <code>mgr.rejectChange(id)</code><br />
+                  <code>mgr.editChange(id, text)</code><br />
+                  <code>mgr.acceptAllChanges()</code><br />
+                  <code>mgr.rejectAllChanges()</code><br />
+                  <code>mgr.resetChanges()</code><br />
+                  <code>mgr.getResult()</code>
+                  <div class="description">
+                    <strong>Selective merge.</strong> The diff editor only shows the differences; these methods decide
+                    which changes (hunks) go into a third text, the result: the original plus the accepted changes.
+                    Pending and rejected changes keep the original lines. The two sides are never edited by it. Changes
+                    can be resolved in any order and re-decided at any time.
+                  </div>
+                  <div class="return-info">
+                    Change:
+                    <code
+                      >{ id, index, status: "pending" | "accepted" | "rejected" | "edited", kind: "insert" | "delete" |
+                      "replace", originalLines, modifiedLines, originalStartLineNumber, originalEndLineNumber,
+                      modifiedStartLineNumber, modifiedEndLineNumber }</code
+                    >
+                    - line numbers as in Monaco's <code>ILineChange</code> (end <code>0</code> = empty range after the
+                    start line).
+                  </div>
+                  <div class="description">
+                    Ids are stable while both texts stay the same. A different <code>original</code> /
+                    <code>modified</code> (or typing in an editable editor) starts a new comparison: new ids, all
+                    pending. <code>acceptChange()</code> / <code>rejectChange()</code> /
+                    <code>editChange()</code> return <code>false</code> for an id that is not in the current comparison.
+                  </div>
+                  <div class="description">
+                    <code>editChange(id, text)</code>: accept a side and modify it further - the change is resolved with
+                    your own text (a string, or an array of lines; <code>""</code> = nothing), status
+                    <code>"edited"</code>, lines in <code>change.editedLines</code>. Accepting, rejecting or resetting
+                    drops the edit.
+                  </div>
+                </td>
+                <td>
+                  Same methods on the element:<br />
+                  <code>el.whenChangesReady()</code><br />
+                  <code>el.getChanges()</code><br />
+                  <code>el.acceptChange(id)</code> ...<br />
+                  <code>el.getResult()</code><br />
+                  Property (read-only):<br />
+                  <code>el.result</code>
+                  <div class="description">
+                    Usable at any time; before the diff is computed the list is empty and the result is the original
+                    text. Decisions are dropped when the element is removed from the DOM.
+                    <a href="../web-component/web-component/merge/index.html">Demo</a>
+                  </div>
+                </td>
+                <td>
+                  Through the ref:<br />
+                  <code>ref.current.acceptChange(id)</code> ...
+                  <div class="description">
+                    New <code>original</code> / <code>modified</code> props start a new comparison.
+                    <a href="../vite-project/dist/composite-monaco-diff-merge">Demo</a>
+                  </div>
+                </td>
+              </tr>
+
+              <!-- 11. selective merge events -->
+              <tr>
+                <td>
+                  <span class="badge badge-event">Events</span><br />
+                  <code>mgr.onDidUpdateChanges(({ changes }) => {})</code><br />
+                  <code>mgr.onDidResolveChange(({ id, index, previousStatus, status, result, change }) => {})</code
+                  ><br />
+                  <code>mgr.onDidChangeResult(({ result }) => {})</code>
+                  <div class="description">
+                    <code>onDidUpdateChanges</code>: the list of changes is different (a diff was computed for new
+                    texts, or a status changed). <code>onDidResolveChange</code>: a change was accepted or rejected -
+                    one call per change, also for the bulk methods, not for <code>resetChanges()</code>.
+                    <code>onDidChangeResult</code>: the merged text is different. Each returns an unsubscribe function.
+                  </div>
+                </td>
+                <td>
+                  Events (bubble):<br />
+                  <code>changesupdate</code><br />
+                  <code>changeresolve</code><br />
+                  <code>resultchange</code>
+                  <div class="description"><code>event.detail</code> is the object from the first column.</div>
+                </td>
+                <td>
+                  Props:<br />
+                  <code>onChangesUpdate</code><br />
+                  <code>onChangeResolve</code><br />
+                  <code>onResultChange</code>
+                </td>
+              </tr>
+
+              <!-- 12. resolve mode -->
+              <tr>
+                <td>
+                  <span class="badge badge-prop">Methods &amp; Option</span><br />
+                  <code>options.resolve</code><br />
+                  <code>mgr.setResolveMode(bool)</code><br />
+                  <code>mgr.isResolveMode()</code><br />
+                  <code>mgr.takeOriginal(id)</code><br />
+                  <code>mgr.takeModified(id)</code>
+                  <div class="description">
+                    <strong>Resolve mode.</strong> Both sides can be typed in and every difference has an arrow in the
+                    margin of each side: <code>-&gt;</code> on the original side copies that block to the modified side
+                    (<code>takeOriginal</code>), <code>&lt;-</code> on the modified side copies that block to the
+                    original side (<code>takeModified</code>). Resolved when both texts are the same. Unlike the
+                    selective merge above, this <strong>edits the two texts</strong>; every arrow and keystroke fires
+                    <code>onChange()</code> and starts a new comparison. Whitespace-only differences count, the side by
+                    side layout is kept in a narrow container.
+                  </div>
+                </td>
+                <td>
+                  Attribute:<br />
+                  <code>resolve</code><br />
+                  Methods:<br />
+                  <code>el.takeOriginal(id)</code><br />
+                  <code>el.takeModified(id)</code>
+                  <div class="description">
+                    Event <code>change</code>, resolved when <code>detail.original === detail.modified</code>.
+                    <a href="../web-component/web-component/resolve/index.html">Demo</a>
+                  </div>
+                </td>
+                <td>
+                  Prop:<br />
+                  <code>resolve</code>
+                  <div class="description"><code>onChange</code> reports both texts.</div>
+                </td>
+              </tr>
+
+              <!-- 13. configureMonaco -->
               <tr>
                 <td>
                   <span class="badge badge-prop">Function</span><br />
@@ -583,6 +716,16 @@
             </li>
             <li>
               <a href="example5.html">example5.html - Web component - set content via js</a>
+            </li>
+            <li>
+              <a href="../web-component/web-component/merge/index.html"
+                >merge demo - accept / reject individual changes, with code snippets</a
+              >
+            </li>
+            <li>
+              <a href="../web-component/web-component/resolve/index.html"
+                >resolve demo - arrows on both sides of every difference + manual editing</a
+              >
             </li>
             <li>
               <a href="../index.html#:~:text=web%2Dcomponent/urlchange,scripts/index.html">... more examples</a>

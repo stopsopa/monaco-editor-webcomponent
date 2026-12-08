@@ -111,6 +111,7 @@ app.listen(port, host, () => {
     `\n 🌎  Server is running\n` +
       `    <composite-monaco-diff> (scripts)  http://${host}:${port}/web-component/web-component/from-scripts/index.html\n` +
       `    <composite-monaco-diff> (JS API)   http://${host}:${port}/web-component/web-component/from-js/index.html\n` +
-      `    MonacoDiffManager        http://${host}:${port}/web-component/manager/index.html\n`,
+      `    MonacoDiffManager        http://${host}:${port}/web-component/manager/index.html\n` +
+      `    Dashboard (all demos)    http://${host}:${port}/vite-project/dist/\n`,
   );
 });

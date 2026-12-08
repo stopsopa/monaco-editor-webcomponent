@@ -20,6 +20,23 @@
  *   mgr.setOriginal("new text");        // safe before ready - queued
  *   mgr.destroy();
  *
+ * Selective merge (accept / reject individual changes of the diff, see "Selective merge" below in this file):
+ *
+ *   const changes = await mgr.whenChangesReady();   // [{ id, index, status: "pending", kind, ...lines }]
+ *   mgr.acceptChange(changes[0].id);                // take this change from `modified`
+ *   mgr.rejectChange(changes[1].id);                // keep `original` here
+ *   mgr.editChange(changes[2].id, "own text");      // neither side: put this text in place of the change
+ *   mgr.getResult();                                // original + accepted changes, a plain string
+ *   mgr.onDidChangeResult(({ result }) => {});      // also: onDidResolveChange(), onDidUpdateChanges()
+ *
+ * Resolve mode (work on the two texts themselves until they are the same, see "Resolve mode" below):
+ *
+ *   const mgr = new MonacoDiffManager(container, { original, modified, resolve: true });
+ *   // both sides can be typed in; every difference has an arrow on each side:
+ *   //   ->  (original side)   copy the original block to the modified side   = mgr.takeOriginal(id)
+ *   //   <-  (modified side)   copy the modified block to the original side   = mgr.takeModified(id)
+ *   mgr.onChange(({ original, modified }) => { if (original === modified) { ...resolved } });
+ *
  * Important:
  *   - Every setter is safe to call before `whenReady()` resolves: the value is stored and used when
  *     the editor is created.
@@ -533,6 +550,11 @@ export interface MonacoDiffManagerOptions {
   originalLanguage?: string;
   /** Wins over `<script lang>` and over the shared `language`. */
   modifiedLanguage?: string;
+  /**
+   * Resolve mode: both sides editable and an arrow per difference on each side that copies the block to
+   * the other side. See `setResolveMode()`. Default false.
+   */
+  resolve?: boolean;
   /** Extra Monaco options. Defaults: `readOnly: true`, `originalEditable: false` (diff viewer). */
   editorOptions?: Monaco.editor.IStandaloneDiffEditorConstructionOptions;
 }
@@ -562,6 +584,299 @@ export class MonacoDiffDestroyedError extends Error {
 
 type Side = "original" | "modified";
 
+/**
+ * Selective merge - accept / reject individual changes of the diff.
+ *
+ * Monaco's diff editor only computes and shows the differences. Which of them end up in the final text is
+ * decided here: `result` = the original text + the changes that were accepted. The two models are never
+ * edited by accepting / rejecting; the result is rebuilt from the snapshots every time (no stale ranges).
+ */
+export type MonacoDiffChangeStatus = "pending" | "accepted" | "rejected" | "edited";
+
+export type MonacoDiffChangeKind = "insert" | "delete" | "replace";
+
+/** The four line numbers of Monaco's `ILineChange` (what `IDiffEditor.getLineChanges()` returns). */
+export type MonacoLineChange = Pick<
+  Monaco.editor.ILineChange,
+  "originalStartLineNumber" | "originalEndLineNumber" | "modifiedStartLineNumber" | "modifiedEndLineNumber"
+>;
+
+/**
+ * One change (hunk) of the diff. A plain serialisable object - a copy, changing it changes nothing.
+ *
+ * Line numbers follow Monaco's `ILineChange` (1-based, inclusive):
+ *   - `originalEndLineNumber === 0`  insertion: nothing is replaced, the lines go AFTER `originalStartLineNumber`
+ *                                    (which is 0 for an insertion at the very beginning),
+ *   - `modifiedEndLineNumber === 0`  deletion: nothing is added, in `modified` the gap is AFTER `modifiedStartLineNumber`.
+ */
+export interface MonacoDiffChange extends MonacoLineChange {
+  /** Stable during a comparison session, unique on the page. Never reused by a later session. */
+  id: string;
+  /** Position in `getChanges()`, top to bottom. */
+  index: number;
+  status: MonacoDiffChangeStatus;
+  kind: MonacoDiffChangeKind;
+  /** Lines of `original` that this change replaces (empty for an insertion). */
+  originalLines: readonly string[];
+  /** Lines of `modified` that this change brings (empty for a deletion). */
+  modifiedLines: readonly string[];
+  /** The lines given to `editChange()`; `null` unless `status` is `"edited"`. */
+  editedLines: readonly string[] | null;
+}
+
+export interface MonacoDiffChangesEvent {
+  changes: MonacoDiffChange[];
+}
+
+export interface MonacoDiffResolveEvent {
+  id: string;
+  index: number;
+  previousStatus: MonacoDiffChangeStatus;
+  status: MonacoDiffChangeStatus;
+  /** The merged text after this resolution. */
+  result: string;
+  change: MonacoDiffChange;
+}
+
+export interface MonacoDiffResultEvent {
+  result: string;
+}
+
+export type MonacoDiffChangesListener = (event: MonacoDiffChangesEvent) => void;
+export type MonacoDiffResolveListener = (event: MonacoDiffResolveEvent) => void;
+export type MonacoDiffResultListener = (event: MonacoDiffResultEvent) => void;
+
+/** Same line splitting as a Monaco model: "a\n" is two lines, "a" and "". */
+export function splitLines(text: string): string[] {
+  return text.split(/\r\n|\r|\n/);
+}
+
+/** `ILineChange` start/end (1-based, inclusive, end 0 = empty range after `start`) -> 0-based [from, to). */
+function lineSlice(startLineNumber: number, endLineNumber: number, lineCount: number): [number, number] {
+  const from = endLineNumber === 0 ? startLineNumber : startLineNumber - 1;
+  const to = endLineNumber === 0 ? startLineNumber : endLineNumber;
+  const clamp = (n: number) => Math.min(lineCount, Math.max(0, n));
+  return [clamp(from), Math.max(clamp(from), clamp(to))];
+}
+
+/**
+ * Turns Monaco's line changes into `MonacoDiffChange` objects (all `pending`), copying the lines each
+ * change covers. `idPrefix` has to be different for every comparison session.
+ */
+export function lineChangesToDiffChanges(
+  lineChanges: readonly MonacoLineChange[],
+  originalLines: readonly string[],
+  modifiedLines: readonly string[],
+  idPrefix: string,
+): MonacoDiffChange[] {
+  return lineChanges.map((lineChange, index) => {
+    const [originalFrom, originalTo] = lineSlice(
+      lineChange.originalStartLineNumber,
+      lineChange.originalEndLineNumber,
+      originalLines.length,
+    );
+    const [modifiedFrom, modifiedTo] = lineSlice(
+      lineChange.modifiedStartLineNumber,
+      lineChange.modifiedEndLineNumber,
+      modifiedLines.length,
+    );
+
+    const kind: MonacoDiffChangeKind =
+      originalFrom === originalTo ? "insert" : modifiedFrom === modifiedTo ? "delete" : "replace";
+
+    return {
+      id: `${idPrefix}-${index}`,
+      index,
+      status: "pending",
+      kind,
+      originalStartLineNumber: lineChange.originalStartLineNumber,
+      originalEndLineNumber: lineChange.originalEndLineNumber,
+      modifiedStartLineNumber: lineChange.modifiedStartLineNumber,
+      modifiedEndLineNumber: lineChange.modifiedEndLineNumber,
+      originalLines: Object.freeze(originalLines.slice(originalFrom, originalTo)),
+      modifiedLines: Object.freeze(modifiedLines.slice(modifiedFrom, modifiedTo)),
+      editedLines: null,
+    };
+  });
+}
+
+/**
+ * The lines of the merged text: `originalLines` with every `accepted` change replaced by its
+ * `modifiedLines` and every `edited` change by its `editedLines`. Pending and rejected changes keep the
+ * original lines.
+ *
+ * The output is built in one pass over the original from top to bottom, so the order in which changes
+ * were accepted does not matter and no line number is ever used after the text it refers to has moved.
+ * `changes` have to be in document order (as Monaco returns them).
+ */
+export function mergeDiffChanges(originalLines: readonly string[], changes: readonly MonacoDiffChange[]): string[] {
+  const merged: string[] = [];
+  let cursor = 0;
+
+  for (const change of changes) {
+    const [sliceFrom, sliceTo] = lineSlice(
+      change.originalStartLineNumber,
+      change.originalEndLineNumber,
+      originalLines.length,
+    );
+    // never go backwards, whatever the input is: an original line is emitted at most once
+    const from = Math.max(cursor, sliceFrom);
+    const to = Math.max(from, sliceTo);
+
+    for (let i = cursor; i < from; i += 1) merged.push(originalLines[i]!);
+
+    if (change.status === "accepted") {
+      merged.push(...change.modifiedLines);
+    } else if (change.status === "edited" && change.editedLines) {
+      merged.push(...change.editedLines);
+    } else {
+      for (let i = from; i < to; i += 1) merged.push(originalLines[i]!);
+    }
+
+    cursor = to;
+  }
+
+  for (let i = cursor; i < originalLines.length; i += 1) merged.push(originalLines[i]!);
+
+  return merged;
+}
+
+/**
+ * True when `changes` are a real diff of these two texts: every change changes something, and the
+ * original with all changes applied is the modified text. Lines are compared without leading / trailing
+ * whitespace, because that is how Monaco compares them with `ignoreTrimWhitespace` (its default); a diff
+ * computed for other texts does not pass in either mode.
+ */
+export function diffChangesDescribe(
+  changes: readonly MonacoDiffChange[],
+  originalLines: readonly string[],
+  modifiedLines: readonly string[],
+): boolean {
+  const same = (a: readonly string[], b: readonly string[], trim: boolean) =>
+    a.length === b.length && a.every((line, i) => (trim ? line.trim() === b[i]!.trim() : line === b[i]));
+
+  if (changes.some((change) => same(change.originalLines, change.modifiedLines, false))) return false;
+
+  const merged = mergeDiffChanges(
+    originalLines,
+    changes.map((change): MonacoDiffChange => ({ ...change, status: "accepted" })),
+  );
+
+  return same(merged, modifiedLines, true);
+}
+
+/** Everything that belongs to one comparison of two fixed texts. Replaced as a whole when an input changes. */
+type MergeSession = {
+  /** false until Monaco delivered the diff of the current texts */
+  computed: boolean;
+  original: string;
+  modified: string;
+  originalLines: string[];
+  /** line break used to join the result: the one of the original model */
+  eol: string;
+  changes: MonacoDiffChange[];
+  /** the line numbers of `changes`, to notice that a recomputed diff is the same one */
+  signature: string;
+};
+
+/** Text of the result for a session - see `MonacoDiffManager.getResult()` for the rules. */
+function sessionResult(session: MergeSession): string {
+  const count = (status: MonacoDiffChangeStatus) => session.changes.filter((change) => change.status === status).length;
+
+  if (count("accepted") + count("edited") === 0) return session.original;
+  if (count("accepted") === session.changes.length) return session.modified;
+
+  return mergeDiffChanges(session.originalLines, session.changes).join(session.eol);
+}
+
+/**
+ * Resolve mode - the other way of working with the differences: instead of building a third text, the
+ * two texts themselves are changed (by the arrows, or by typing) until they are the same.
+ */
+const TAKE_GLYPH_CLASS = "composite-monaco-diff-take";
+
+/** Per side: the arrow points to the side that receives the block. */
+const TAKE_GLYPH: Record<Side, { className: string; icon: string; hover: string }> = {
+  original: {
+    className: "composite-monaco-diff-take-original",
+    icon: "codicon-arrow-right",
+    hover: "Take this: copy the block to the modified side",
+  },
+  modified: {
+    className: "composite-monaco-diff-take-modified",
+    icon: "codicon-arrow-left",
+    hover: "Take this: copy the block to the original side",
+  },
+};
+
+const RESOLVE_STYLE_ATTRIBUTE = "data-composite-monaco-diff-resolve";
+
+/** The arrow lives in Monaco's glyph margin; the only thing to add is that it looks clickable. */
+function ensureResolveStyles(container: HTMLElement): void {
+  const root = container.getRootNode();
+  const parent: ParentNode = root instanceof ShadowRoot ? root : document.head;
+
+  if (parent.querySelector(`style[${RESOLVE_STYLE_ATTRIBUTE}]`)) return;
+
+  const style = document.createElement("style");
+  style.setAttribute(RESOLVE_STYLE_ATTRIBUTE, "");
+  style.textContent = `.${TAKE_GLYPH_CLASS} { cursor: pointer; opacity: 0.7; } .${TAKE_GLYPH_CLASS}:hover { opacity: 1; }`;
+  parent.appendChild(style);
+}
+
+/**
+ * The edit that replaces the lines [from, to) (0-based, `to` exclusive, `from === to` = insert before
+ * line index `from`) of a model with `lines`. Returns null when there is nothing to do.
+ *
+ * Whole lines are replaced, so the line break that separates the block from its neighbours has to be
+ * part of the edit when lines are added or removed - which neighbour depends on where the block is.
+ */
+export function replaceLinesEdit(
+  model: Pick<Monaco.editor.ITextModel, "getLineCount" | "getLineMaxColumn">,
+  from: number,
+  to: number,
+  lines: readonly string[],
+): { range: Monaco.IRange; text: string } | null {
+  const lineCount = model.getLineCount();
+  const range = (startLineNumber: number, startColumn: number, endLineNumber: number, endColumn: number) => ({
+    startLineNumber,
+    startColumn,
+    endLineNumber,
+    endColumn,
+  });
+  const text = lines.join("\n");
+
+  if (from === to) {
+    if (lines.length === 0) return null;
+
+    if (from < lineCount) {
+      // before an existing line
+      return { range: range(from + 1, 1, from + 1, 1), text: `${text}\n` };
+    }
+    // after the last line
+    const column = model.getLineMaxColumn(lineCount);
+    return { range: range(lineCount, column, lineCount, column), text: `\n${text}` };
+  }
+
+  if (lines.length > 0) {
+    return { range: range(from + 1, 1, to, model.getLineMaxColumn(to)), text };
+  }
+
+  if (to < lineCount) {
+    // remove the lines together with the line break after them
+    return { range: range(from + 1, 1, to + 1, 1), text: "" };
+  }
+  if (from > 0) {
+    // the block is at the end: remove the line break before it instead
+    return { range: range(from, model.getLineMaxColumn(from), to, model.getLineMaxColumn(to)), text: "" };
+  }
+  // the block is the whole text
+  return { range: range(1, 1, to, model.getLineMaxColumn(to)), text: "" };
+}
+
+/** Shared by all managers on the page, so that an id of a change is never seen twice. */
+let mergeSessionCounter = 0;
+
 export class MonacoDiffManager {
   private _readyPromise: Promise<MonacoDiffReady>;
   private _ready: MonacoDiffReady | null = null;
@@ -571,12 +886,30 @@ export class MonacoDiffManager {
   private _disposables: Monaco.IDisposable[] = [];
   private _changeListeners = new Set<MonacoDiffChangeListener>();
 
+  private _session: MergeSession = MonacoDiffManager._emptySession("", "");
+  private _lastResult = "";
+  private _changesListeners = new Set<MonacoDiffChangesListener>();
+  private _resolveListeners = new Set<MonacoDiffResolveListener>();
+  private _resultListeners = new Set<MonacoDiffResultListener>();
+  private _changesWaiters: { resolve: (changes: MonacoDiffChange[]) => void; reject: (error: Error) => void }[] = [];
+
   /** Text to use when the models are created; kept up to date by setOriginal()/setModified() before ready. */
   private _content: MonacoDiffContent = { original: "", modified: "" };
   private _sharedLanguage: string | undefined;
   private _sideLanguage: Record<Side, string | undefined> = { original: undefined, modified: undefined };
   private _theme: string | undefined;
   private _readOnly: boolean;
+  private _resolve: boolean;
+  private _internalEdit = false;
+  /** What the caller asked for, to go back to when resolve mode is switched off. */
+  private _baseEditorOptions: {
+    originalEditable: boolean;
+    ignoreTrimWhitespace: boolean | undefined;
+    glyphMargin: boolean;
+    useInlineViewWhenSpaceIsLimited: boolean | undefined;
+    renderMarginRevertIcon: boolean;
+  };
+  private _takeGlyphs: Record<Side, Monaco.editor.IEditorDecorationsCollection> | null = null;
 
   protected _container: HTMLElement;
 
@@ -594,6 +927,14 @@ export class MonacoDiffManager {
     this._sharedLanguage = options.language || undefined;
     this._theme = options.editorOptions?.theme;
     this._readOnly = options.editorOptions?.readOnly ?? true;
+    this._resolve = options.resolve === true;
+    this._baseEditorOptions = {
+      originalEditable: options.editorOptions?.originalEditable ?? false,
+      ignoreTrimWhitespace: options.editorOptions?.ignoreTrimWhitespace,
+      glyphMargin: options.editorOptions?.glyphMargin ?? false,
+      useInlineViewWhenSpaceIsLimited: options.editorOptions?.useInlineViewWhenSpaceIsLimited,
+      renderMarginRevertIcon: options.editorOptions?.renderMarginRevertIcon ?? true,
+    };
 
     this._readyPromise = this._init(options);
 
@@ -607,6 +948,7 @@ export class MonacoDiffManager {
     const content = resolveDiffContent(options);
     this._content = { original: content.original, modified: content.modified };
     this._sideLanguage = { original: content.originalLanguage, modified: content.modifiedLanguage };
+    this._startSession();
 
     const container = this._container;
 
@@ -624,8 +966,9 @@ export class MonacoDiffManager {
       scrollBeyondLastLine: false,
       originalEditable: false,
       ...options.editorOptions,
-      // these three can be changed through setters while Monaco was loading - the latest value wins
-      readOnly: this._readOnly,
+      // these can be changed through setters while Monaco was loading - the latest value wins
+      // (read-only state and everything that differs between a viewer / editable diff and resolve mode)
+      ...this._resolveOptions(),
       ...(this._theme ? { theme: this._theme } : {}),
     });
 
@@ -637,14 +980,45 @@ export class MonacoDiffManager {
     for (const model of [original, modified]) {
       this._disposables.push(
         model.onDidChangeContent((event) => {
+          // any change of an input (typed or set from code) is a new comparison: decisions are dropped
+          this._startSession();
           // isFlush = setValue(): programmatic replacement, not an edit made by the user
           if (event.isFlush) return;
+          // housekeeping of this class (line break style before a "take"), not an edit of the text
+          if (this._internalEdit) return;
           this._emitChange();
         }),
       );
     }
 
+    this._disposables.push(editor.onDidUpdateDiff(() => this._captureChanges()));
+
+    // resolve mode: the "take this" arrows are glyphs in the margin of each side, one click handler per side
+    ensureResolveStyles(container);
+    const sideEditors = { original: editor.getOriginalEditor(), modified: editor.getModifiedEditor() };
+    this._takeGlyphs = {
+      original: sideEditors.original.createDecorationsCollection(),
+      modified: sideEditors.modified.createDecorationsCollection(),
+    };
+    for (const side of ["original", "modified"] as const) {
+      this._disposables.push(
+        sideEditors[side].onMouseDown((event) => {
+          if (!this._resolve) return;
+          if (event.target.type !== monaco.editor.MouseTargetType.GUTTER_GLYPH_MARGIN) return;
+          if (!event.target.element?.classList.contains(TAKE_GLYPH[side].className)) return;
+
+          const lineNumber = event.target.position.lineNumber;
+          const change = this._session.changes.find((candidate) => this._takeGlyphLine(candidate, side) === lineNumber);
+          if (change) this._take(change.id, side);
+        }),
+      );
+    }
+
     this._ready = { monaco, editor, original, modified };
+
+    // the models hold the text from now on (Monaco may have normalised the line breaks)
+    this._startSession();
+    this._captureChanges();
 
     this._scheduleLayout();
 
@@ -692,12 +1066,293 @@ export class MonacoDiffManager {
 
     if (this._destroyed) return;
 
+    const changed = this._content[side] !== value;
     this._content[side] = value;
 
     const model = this._ready?.[side];
-    if (model && model.getValue() !== value) {
-      model.setValue(value);
+    if (model) {
+      // onDidChangeContent starts the new comparison session
+      if (model.getValue() !== value) {
+        model.setValue(value);
+      }
+    } else if (changed) {
+      this._startSession();
     }
+  }
+
+  private static _emptySession(original: string, modified: string): MergeSession {
+    return { computed: false, original, modified, originalLines: [], eol: "\n", changes: [], signature: "" };
+  }
+
+  private static _copyChange(change: MonacoDiffChange): MonacoDiffChange {
+    return { ...change };
+  }
+
+  /**
+   * New comparison session: the current texts become the snapshots, all decisions are gone, the list of
+   * changes is empty until Monaco delivers the diff (`_captureChanges()`).
+   */
+  private _startSession(): void {
+    const hadChanges = this._session.changes.length > 0;
+
+    this._session = MonacoDiffManager._emptySession(this.getOriginal(), this.getModified());
+
+    if (hadChanges) this._emitChanges();
+    this._syncResult();
+    this._renderResolveGlyphs();
+  }
+
+  /** The line of one side's editor that carries the "take this" arrow of a change. */
+  private _takeGlyphLine(change: MonacoDiffChange, side: Side): number {
+    // an empty range (insertion / deletion) has no line of its own on that side: the arrow sits on the
+    // line the gap follows
+    return Math.max(1, side === "original" ? change.originalStartLineNumber : change.modifiedStartLineNumber);
+  }
+
+  private _renderResolveGlyphs(): void {
+    const ready = this._ready;
+    if (!ready || !this._takeGlyphs) return;
+
+    for (const side of ["original", "modified"] as const) {
+      if (!this._resolve) {
+        this._takeGlyphs[side].clear();
+        continue;
+      }
+
+      const glyph = TAKE_GLYPH[side];
+
+      this._takeGlyphs[side].set(
+        this._session.changes.map((change) => {
+          const lineNumber = this._takeGlyphLine(change, side);
+          return {
+            range: new ready.monaco.Range(lineNumber, 1, lineNumber, 1),
+            options: {
+              description: glyph.className,
+              glyphMarginClassName: `codicon ${glyph.icon} ${TAKE_GLYPH_CLASS} ${glyph.className}`,
+              glyphMarginHoverMessage: { value: glyph.hover },
+            },
+          };
+        }),
+      );
+    }
+  }
+
+  private _resolveOptions(): Monaco.editor.IDiffEditorOptions {
+    const base = this._baseEditorOptions;
+
+    return {
+      readOnly: this._resolve ? false : this._readOnly,
+      originalEditable: this._resolve ? true : base.originalEditable,
+      // "no arrow left" has to mean "the texts are the same", so whitespace-only differences count -
+      // unless the caller decided about this option
+      ignoreTrimWhitespace: base.ignoreTrimWhitespace ?? !this._resolve,
+      // the arrows are glyphs (the diff editor has the glyph margin of the modified side off by default)
+      glyphMargin: this._resolve || base.glyphMargin,
+      // Monaco's own revert arrow (between the panes, visible on hover only) would be a second `->`
+      renderMarginRevertIcon: this._resolve ? false : base.renderMarginRevertIcon,
+      // resolving needs to see both sides, and the original side has no glyph margin in the inline view:
+      // no automatic switch to the inline view in a narrow container - unless the caller decided
+      useInlineViewWhenSpaceIsLimited: base.useInlineViewWhenSpaceIsLimited ?? !this._resolve,
+    };
+  }
+
+  private _applyResolveOptions(): void {
+    this._ready?.editor.updateOptions(this._resolveOptions());
+    this._renderResolveGlyphs();
+  }
+
+  /** Copies the lines of one side of a change over the lines of the other side. Undoable (Ctrl+Z). */
+  private _take(id: string, source: Side): boolean {
+    const ready = this._ready;
+    if (this._destroyed || !ready) return false;
+
+    const change = this._session.changes.find((candidate) => candidate.id === id);
+    if (!change) return false;
+
+    const target = ready[source === "original" ? "modified" : "original"];
+
+    const [from, to] =
+      source === "original"
+        ? lineSlice(change.modifiedStartLineNumber, change.modifiedEndLineNumber, target.getLineCount())
+        : lineSlice(change.originalStartLineNumber, change.originalEndLineNumber, target.getLineCount());
+
+    const edit = replaceLinesEdit(target, from, to, source === "original" ? change.originalLines : change.modifiedLines);
+    if (!edit) return true;
+
+    // A text without any line break has no line break style of its own - Monaco gives such a model the
+    // default of the platform (CRLF on Windows). Without this the block would arrive with other line breaks
+    // than it has on the source side, and the two texts would never be equal as strings.
+    const sourceEOL = ready[source].getEOL();
+    if (target.getLineCount() === 1 && target.getEOL() !== sourceEOL) {
+      const { EndOfLineSequence } = ready.monaco.editor;
+      this._internalEdit = true;
+      try {
+        target.setEOL(sourceEOL === "\n" ? EndOfLineSequence.LF : EndOfLineSequence.CRLF);
+      } finally {
+        this._internalEdit = false;
+      }
+    }
+
+    // on the model, not on the editor: works also when that side is read-only for the user
+    target.pushStackElement();
+    target.pushEditOperations([], [edit], () => null);
+    target.pushStackElement();
+
+    return true;
+  }
+
+  /**
+   * Takes the diff Monaco has just computed as the list of changes of the current session.
+   *
+   * Monaco recomputes the diff also when nothing in the texts changed (an option was switched, a stale
+   * computation finished). Such an update is taken only while every change is still pending; after the
+   * first decision the list is frozen until an input changes, so ids and decisions stay valid.
+   */
+  private _captureChanges(): void {
+    const ready = this._ready;
+    if (!ready) return;
+
+    const lineChanges = ready.editor.getLineChanges();
+    // null = not computed yet, onDidUpdateDiff will call again
+    if (!lineChanges) return;
+
+    const previous = this._session;
+
+    if (previous.computed && previous.changes.some((change) => change.status !== "pending")) return;
+
+    const signature = JSON.stringify(
+      lineChanges.map((c) => [
+        c.originalStartLineNumber,
+        c.originalEndLineNumber,
+        c.modifiedStartLineNumber,
+        c.modifiedEndLineNumber,
+      ]),
+    );
+
+    if (!previous.computed || previous.signature !== signature) {
+      const originalLines = ready.original.getLinesContent();
+      const modifiedLines = ready.modified.getLinesContent();
+
+      const changes = lineChangesToDiffChanges(lineChanges, originalLines, modifiedLines, "");
+
+      // Monaco also delivers a diff that was computed for texts which changed in the meantime (it shifts
+      // the old ranges instead of waiting). Such a diff does not describe the current texts; the one that
+      // does is on its way, because every change of a text schedules a new computation.
+      if (!diffChangesDescribe(changes, originalLines, modifiedLines)) return;
+
+      mergeSessionCounter += 1;
+      const idPrefix = `change-${mergeSessionCounter}`;
+      for (const change of changes) {
+        change.id = `${idPrefix}-${change.index}`;
+      }
+
+      this._session = {
+        computed: true,
+        original: ready.original.getValue(),
+        modified: ready.modified.getValue(),
+        originalLines,
+        eol: ready.original.getEOL(),
+        changes,
+        signature,
+      };
+
+      this._emitChanges();
+      this._syncResult();
+    }
+
+    this._renderResolveGlyphs();
+
+    const waiters = this._changesWaiters;
+    this._changesWaiters = [];
+    for (const waiter of waiters) {
+      waiter.resolve(this.getChanges());
+    }
+  }
+
+  private _emitChanges(): void {
+    if (this._changesListeners.size === 0) return;
+    for (const listener of Array.from(this._changesListeners)) {
+      listener({ changes: this.getChanges() });
+    }
+  }
+
+  /** Fires onDidChangeResult when the result is not the text the listeners were told last. */
+  private _syncResult(): void {
+    const result = sessionResult(this._session);
+    if (result === this._lastResult) return;
+    this._lastResult = result;
+
+    for (const listener of Array.from(this._resultListeners)) {
+      listener({ result });
+    }
+  }
+
+  /**
+   * One code path for accept / reject / edit / bulk / reset. Returns how many changes were touched.
+   * `editedLines` is used only with the status "edited"; every other status forgets an earlier edit.
+   */
+  private _setStatuses(
+    targets: readonly MonacoDiffChange[],
+    status: MonacoDiffChangeStatus,
+    editedLines: readonly string[] | null = null,
+  ): number {
+    const resolved: { change: MonacoDiffChange; previousStatus: MonacoDiffChangeStatus }[] = [];
+
+    const lines = status === "edited" ? Object.freeze([...(editedLines ?? [])]) : null;
+
+    for (const change of targets) {
+      const sameLines =
+        lines === null ||
+        (change.editedLines !== null &&
+          change.editedLines.length === lines.length &&
+          change.editedLines.every((line, i) => line === lines[i]));
+
+      if (change.status === status && sameLines) continue;
+
+      resolved.push({ change, previousStatus: change.status });
+      change.status = status;
+      change.editedLines = lines;
+    }
+
+    if (resolved.length === 0) return 0;
+
+    // a reset is not a resolution: onDidResolveChange is only about accepted / rejected / edited
+    if (status !== "pending" && this._resolveListeners.size > 0) {
+      const result = sessionResult(this._session);
+
+      for (const { change, previousStatus } of resolved) {
+        const event: MonacoDiffResolveEvent = {
+          id: change.id,
+          index: change.index,
+          previousStatus,
+          status,
+          result,
+          change: MonacoDiffManager._copyChange(change),
+        };
+        for (const listener of Array.from(this._resolveListeners)) {
+          listener(event);
+        }
+      }
+    }
+
+    this._emitChanges();
+    this._syncResult();
+
+    return resolved.length;
+  }
+
+  private _resolveOne(
+    id: string,
+    status: MonacoDiffChangeStatus,
+    editedLines: readonly string[] | null = null,
+  ): boolean {
+    if (this._destroyed) return false;
+
+    const change = this._session.changes.find((candidate) => candidate.id === id);
+    if (!change) return false;
+
+    this._setStatuses([change], status, editedLines);
+    return true;
   }
 
   private _getSide(side: Side): string {
@@ -752,6 +1407,179 @@ export class MonacoDiffManager {
   }
 
   /**
+   * The changes (hunks) between the two texts, top to bottom, with the decision made for each.
+   * Empty until Monaco has computed the diff of the current texts - use `whenChangesReady()` or
+   * `onDidUpdateChanges()`. The objects are copies.
+   *
+   * A comparison session lasts as long as both texts stay the same. `setOriginal()`, `setModified()` with a
+   * different text, or the user typing in an editable editor start a new one: new changes, new ids, all pending.
+   */
+  public getChanges(): MonacoDiffChange[] {
+    return this._session.changes.map(MonacoDiffManager._copyChange);
+  }
+
+  /**
+   * Resolves with `getChanges()` as soon as the diff of the current texts is known (immediately when it
+   * already is). Rejects with `MonacoDiffDestroyedError` when the manager is destroyed first, and with the
+   * reason of `whenReady()` when the editor could not be created.
+   */
+  public whenChangesReady(): Promise<MonacoDiffChange[]> {
+    if (this._destroyed) {
+      return Promise.reject(new MonacoDiffDestroyedError());
+    }
+
+    if (this._session.computed) {
+      return Promise.resolve(this.getChanges());
+    }
+
+    return new Promise<MonacoDiffChange[]>((resolve, reject) => {
+      const waiter = { resolve, reject };
+      this._changesWaiters.push(waiter);
+      // init failed: no diff will ever arrive
+      this._readyPromise.catch((error: Error) => {
+        if (this._changesWaiters.includes(waiter)) reject(error);
+      });
+    });
+  }
+
+  /**
+   * The merged text: `original` with the accepted changes taken from `modified`. Pending and rejected
+   * changes keep the original lines. Always up to date, usable before ready (then it is the original text).
+   *
+   *   - nothing accepted or edited  -> exactly the original text,
+   *   - every change accepted       -> exactly the modified text,
+   *   - anything else               -> lines joined with the line break of the original text
+   *                                    (an edited change contributes the lines given to `editChange()`).
+   *
+   * What Monaco does not report as a change is not a change here either: with the default
+   * `ignoreTrimWhitespace: true` a line that differs only in leading / trailing whitespace stays as in the
+   * original (pass `editorOptions: { ignoreTrimWhitespace: false }` to get such lines as changes).
+   */
+  public getResult(): string {
+    return sessionResult(this._session);
+  }
+
+  /**
+   * Takes this change from `modified` into the result. Returns false when there is no change with this id
+   * in the current session (an id from before the texts changed) - nothing happens then.
+   */
+  public acceptChange(id: string): boolean {
+    return this._resolveOne(id, "accepted");
+  }
+
+  /** Keeps the original text for this change. Returns false for an unknown id, see `acceptChange()`. */
+  public rejectChange(id: string): boolean {
+    return this._resolveOne(id, "rejected");
+  }
+
+  /**
+   * Resolves this change with a text of your own: these lines go into the result in place of the change,
+   * whatever the two sides say. This is how a change is modified further after (or instead of) taking a
+   * side - start from `change.modifiedLines` or `change.originalLines`, let the user edit, pass it here.
+   * Can be called again with another text; `acceptChange()` / `rejectChange()` / `resetChanges()` drop it.
+   *
+   *   - a string is split into lines; an empty string means "no lines" (the change leaves nothing behind),
+   *   - an array is the lines as they are (`[""]` = one empty line, `[]` = no lines).
+   *
+   * The status becomes `"edited"` and `change.editedLines` holds the lines. Neither model is touched.
+   * Returns false for an unknown id, see `acceptChange()`.
+   */
+  public editChange(id: string, content: string | readonly string[]): boolean {
+    if (typeof content !== "string" && !(Array.isArray(content) && content.every((line) => typeof line === "string"))) {
+      throw th(`editChange: content must be a string or an array of strings`);
+    }
+
+    const lines = typeof content === "string" ? (content === "" ? [] : splitLines(content)) : content;
+
+    return this._resolveOne(id, "edited", lines);
+  }
+
+  /**
+   * Resolve mode on / off (also available as the `resolve` option). While it is on:
+   *
+   *   - both sides can be typed in, whatever `setReadOnly()` says,
+   *   - every difference has two arrows: `->` in the margin of the original side copies the original block
+   *     to the modified side (`takeOriginal()`), `<-` in the margin of the modified side copies the
+   *     modified block to the original side (`takeModified()`),
+   *   - the side by side layout is kept also in a narrow container,
+   *   - lines that differ only in leading / trailing whitespace are differences too
+   *     (unless `editorOptions.ignoreTrimWhitespace` was given).
+   *
+   * The work is done when both texts are the same: `getOriginal() === getModified()`, no change left.
+   * Every arrow click and every keystroke fires `onChange()` and starts a new comparison session.
+   */
+  public setResolveMode(resolve: boolean): void {
+    this._resolve = resolve === true;
+    this._applyResolveOptions();
+  }
+
+  public isResolveMode(): boolean {
+    return this._resolve;
+  }
+
+  /**
+   * EDITS THE MODIFIED TEXT: replaces the lines of this change on the modified side with the lines of
+   * the original side, after which the change is gone. What the `->` arrow does. Works in any mode,
+   * fires `onChange()`, can be undone in the editor. Returns false for an unknown id or before ready.
+   */
+  public takeOriginal(id: string): boolean {
+    return this._take(id, "original");
+  }
+
+  /**
+   * EDITS THE ORIGINAL TEXT: replaces the lines of this change on the original side with the lines of
+   * the modified side. What the `<-` arrow does. See `takeOriginal()`.
+   */
+  public takeModified(id: string): boolean {
+    return this._take(id, "modified");
+  }
+
+  /** Accepts every change: the result becomes the modified text. */
+  public acceptAllChanges(): void {
+    if (this._destroyed) return;
+    this._setStatuses(this._session.changes, "accepted");
+  }
+
+  /** Rejects every change: the result is the original text. */
+  public rejectAllChanges(): void {
+    if (this._destroyed) return;
+    this._setStatuses(this._session.changes, "rejected");
+  }
+
+  /** Every change back to `pending`, the result back to the original text. Does not fire onDidResolveChange. */
+  public resetChanges(): void {
+    if (this._destroyed) return;
+    this._setStatuses(this._session.changes, "pending");
+  }
+
+  /**
+   * The list returned by `getChanges()` changed: a diff was computed for new texts, or a status changed.
+   * Returns an unsubscribe function (as all `on...` methods here).
+   */
+  public onDidUpdateChanges(listener: MonacoDiffChangesListener): () => void {
+    this._changesListeners.add(listener);
+    return () => {
+      this._changesListeners.delete(listener);
+    };
+  }
+
+  /** A change was accepted, rejected or edited (one call per change, also for the bulk methods). */
+  public onDidResolveChange(listener: MonacoDiffResolveListener): () => void {
+    this._resolveListeners.add(listener);
+    return () => {
+      this._resolveListeners.delete(listener);
+    };
+  }
+
+  /** `getResult()` returns a different text than before. */
+  public onDidChangeResult(listener: MonacoDiffResultListener): () => void {
+    this._resultListeners.add(listener);
+    return () => {
+      this._resultListeners.delete(listener);
+    };
+  }
+
+  /**
    * Sets the shared language. It applies to a side only when that side has no language of its own
    * (`setOriginalLanguage()` / `setModifiedLanguage()` / `<script lang>`). `undefined` = no shared language.
    */
@@ -791,6 +1619,8 @@ export class MonacoDiffManager {
   /** `false` lets the user type in the modified side (subscribe with `onChange()`), `true` = viewer. */
   public setReadOnly(readOnly: boolean): void {
     this._readOnly = readOnly;
+    // resolve mode keeps both sides editable; the value is used again when it is switched off
+    if (this._resolve) return;
     this._ready?.editor.updateOptions({ readOnly });
   }
 
@@ -830,6 +1660,15 @@ export class MonacoDiffManager {
     }
     this._disposables = [];
     this._changeListeners.clear();
+    this._changesListeners.clear();
+    this._resolveListeners.clear();
+    this._resultListeners.clear();
+
+    const waiters = this._changesWaiters;
+    this._changesWaiters = [];
+    for (const waiter of waiters) {
+      waiter.reject(new MonacoDiffDestroyedError());
+    }
 
     const ready = this._ready;
     this._ready = null;

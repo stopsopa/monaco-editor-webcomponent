@@ -1,0 +1,370 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>&lt;composite-monaco-diff&gt; demo — selective merge (accept / reject changes)</title>
+    <style>
+      html,
+      body {
+        height: 100%;
+        font-family: "Inter", sans-serif;
+      }
+      main {
+        margin: 12px 100px 80px;
+        max-width: 1200px;
+      }
+      h3 {
+        margin: 28px 0 8px;
+      }
+      .toolbar {
+        display: flex;
+        flex-wrap: wrap;
+        align-items: center;
+        gap: 8px;
+      }
+      .toolbar .summary {
+        margin-left: auto;
+        color: #5f6368;
+        font-size: 14px;
+      }
+      button {
+        font: inherit;
+        font-size: 14px;
+        padding: 4px 12px;
+        border: 1px solid #99999b;
+        border-radius: 4px;
+        background: #fff;
+        cursor: pointer;
+      }
+      button:hover:not(:disabled) {
+        background: #f1f3f4;
+      }
+      button:disabled {
+        opacity: 0.45;
+        cursor: default;
+      }
+      #changes {
+        list-style: none;
+        padding: 0;
+        margin: 12px 0 0;
+        display: grid;
+        gap: 8px;
+      }
+      #changes li {
+        border: 1px solid #dadce0;
+        border-left-width: 5px;
+        border-radius: 4px;
+        padding: 8px 12px;
+        display: grid;
+        grid-template-columns: 1fr auto;
+        gap: 4px 12px;
+        align-items: center;
+      }
+      #changes li[data-status="accepted"] {
+        border-left-color: #188038;
+      }
+      #changes li[data-status="rejected"] {
+        border-left-color: #d93025;
+      }
+      #changes li[data-status="edited"] {
+        border-left-color: #1a73e8;
+      }
+      #changes pre .own {
+        display: block;
+        background: #e8f0fe;
+      }
+      #changes .editor {
+        grid-column: 1 / -1;
+        display: flex;
+        flex-wrap: wrap;
+        align-items: center;
+        gap: 6px;
+      }
+      #changes .editor textarea {
+        flex: 1 0 100%;
+        box-sizing: border-box;
+        font-family: monospace;
+        font-size: 12px;
+        line-height: 18px;
+      }
+      #changes .editor .hint {
+        color: #5f6368;
+        font-size: 12px;
+      }
+      #changes .title {
+        font-size: 14px;
+        cursor: pointer;
+      }
+      #changes .title:hover {
+        text-decoration: underline;
+      }
+      #changes .status {
+        font-weight: 600;
+      }
+      #changes .actions {
+        display: flex;
+        gap: 6px;
+      }
+      #changes pre {
+        grid-column: 1 / -1;
+        margin: 0;
+        font-size: 12px;
+        line-height: 18px;
+        overflow-x: auto;
+      }
+      #changes pre .del {
+        display: block;
+        background: #fce8e6;
+      }
+      #changes pre .ins {
+        display: block;
+        background: #e6f4ea;
+      }
+      .empty {
+        color: #5f6368;
+        font-size: 14px;
+      }
+      p.note {
+        color: #5f6368;
+        font-size: 14px;
+        line-height: 1.5;
+      }
+    </style>
+    <link rel="stylesheet" href="../../../floating-label-pattern.css" />
+
+    <link rel="preconnect" href="https://rsms.me/" />
+    <link rel="stylesheet" href="https://rsms.me/inter/inter.css" />
+  </head>
+  <body>
+    <center-and-height-resizer left="100px" center="1200px" height="100px" style="padding: 12px">
+      <a href="javascript:location.href=location.href.split('?')[0]" class="gcp-css">off</a>
+      <span style="padding: 0 10px">|</span>
+      <a
+        href="https://github.com/stopsopa/monaco-editor-webcomponent/tree/main/web-component/web-component/merge"
+        class="gcp-css"
+        >source</a
+      >
+    </center-and-height-resizer>
+    <br />
+    <center-and-height-resizer left="100px" center="1200px" height="380px">
+      <composite-monaco-diff id="diff" language="javascript">
+        <script type="text/original">
+          const config = {
+            name: "demo",
+            version: "1.0.0",
+            port: 8080,
+          };
+
+          function start(server) {
+            console.log("starting");
+            server.listen(config.port);
+          }
+
+          function stop(server) {
+            server.close();
+            console.log("stopped");
+          }
+
+          export { start, stop };
+        </script>
+        <script type="text/modified">
+          const config = {
+            name: "demo",
+            version: "1.1.0",
+            port: 8080,
+          };
+
+          function start(server) {
+            console.log("starting");
+            server.listen(config.port);
+            console.log("listening on " + config.port);
+          }
+
+          function stop(server) {
+            server.close();
+          }
+
+          export { start, stop };
+        </script>
+      </composite-monaco-diff>
+    </center-and-height-resizer>
+
+    <main>
+      <p class="note">
+        The editor above only <em>shows</em> the differences. The list below is a custom UI built on the merge API of
+        the element: every change can be accepted (taken from the modified side) or rejected (the original stays), in
+        any order. <strong>Edit</strong> opens the text the change currently contributes (the accepted or the original
+        lines) so it can be modified further and saved as your own version of that change. Neither side of the editor
+        is edited by any of that - the merged text is a third string, <code>el.result</code>.
+      </p>
+
+      <div class="toolbar">
+        <button type="button" data-testid="accept-all">Accept all</button>
+        <button type="button" data-testid="reject-all">Reject all</button>
+        <button type="button" data-testid="reset">Reset</button>
+        <button type="button" data-testid="other-sample" title="el.original = ...; el.modified = ...;">
+          Load other texts (new comparison)
+        </button>
+        <span class="summary" data-testid="summary"></span>
+      </div>
+
+      <ol id="changes" data-testid="changes"></ol>
+
+      <h3>Result - <code>el.result</code></h3>
+      <ace-editor id="result" lang="javascript" readonly min-height-lines="5"></ace-editor>
+
+      <h3>How to use it - web component</h3>
+      <ace-editor lang="html" readonly>
+        <script type="ace">
+          &lt;script
+            type="module"
+            src="https://stopsopa.github.io/monaco-editor-webcomponent/web-component/composite-monaco-diff.js"
+          >&lt;/script>
+
+          &lt;div style="height: 400px">
+            &lt;composite-monaco-diff id="diff" language="javascript">
+              &lt;script type="text/original">
+                const a = 1;
+                const b = 2;
+              &lt;/script>
+              &lt;script type="text/modified">
+                const a = 10;
+                const b = 2;
+                const c = 3;
+              &lt;/script>
+            &lt;/composite-monaco-diff>
+          &lt;/div>
+
+          &lt;script type="module">
+            const el = document.getElementById("diff");
+
+            // el.original = "..."; el.modified = "...";   // or set the two texts from JavaScript
+
+            // listeners can be added at any time, also before the editor is ready
+            el.addEventListener("changesupdate", (e) => {
+              // the list of changes is different: a diff was computed for new texts, or a status changed
+              console.log(e.detail.changes); // [{ id, index, status, kind, originalLines, modifiedLines, ... }]
+            });
+
+            el.addEventListener("resultchange", (e) => {
+              console.log(e.detail.result); // the merged text
+            });
+
+            el.addEventListener("changeresolve", (e) => {
+              const { id, index, previousStatus, status, result } = e.detail;
+            });
+
+            await customElements.whenDefined("composite-monaco-diff");
+
+            // waits for Monaco and for the diff of the current texts
+            const changes = await el.whenChangesReady();
+
+            el.acceptChange(changes[0].id); // take this change from "modified"
+            el.rejectChange(changes[1].id); // keep "original" here
+
+            el.result; // "const a = 10;\nconst b = 2;"   (same as el.getResult())
+            el.getChanges(); // [{ status: "accepted", ... }, { status: "rejected", ... }]
+
+            // accept one side, then modify it further: resolve the change with your own text
+            // (start from changes[0].modifiedLines / .originalLines, let the user edit it)
+            el.editChange(changes[0].id, "const a = 100; // tuned by hand");
+            el.result; // "const a = 100; // tuned by hand\nconst b = 2;"
+            el.getChanges()[0]; // { status: "edited", editedLines: ["const a = 100; // tuned by hand"], ... }
+
+            el.acceptAllChanges(); // el.result === el.modified
+            el.rejectAllChanges(); // el.result === el.original
+            el.resetChanges(); // everything "pending" again, el.result === el.original
+
+            // new texts = new comparison: new changes with new ids, all pending
+            el.modified = "const a = 1;\nconst b = 3;";
+          &lt;/script>
+        </script>
+      </ace-editor>
+
+      <h3>How to use it - React</h3>
+      <ace-editor lang="jsx" readonly>
+        <script type="ace">
+          // npm install composite-monaco-diff
+          import { useRef, useState } from "react";
+          import { MonacoDiff } from "composite-monaco-diff/react";
+
+          export default function Merge({ original, modified }) {
+            const ref = useRef(null); // the <composite-monaco-diff> element itself
+            const [changes, setChanges] = useState([]);
+            const [result, setResult] = useState(original);
+
+            return (
+              <>
+                <div style={{ height: 400 }}>
+                  <MonacoDiff
+                    ref={ref}
+                    language="javascript"
+                    original={original}
+                    modified={modified}
+                    onChangesUpdate={({ changes }) => setChanges(changes)}
+                    onResultChange={({ result }) => setResult(result)}
+                    onChangeResolve={({ id, status }) => console.log(id, status)}
+                  />
+                </div>
+
+                <button onClick={() => ref.current.acceptAllChanges()}>Accept all</button>
+                <button onClick={() => ref.current.rejectAllChanges()}>Reject all</button>
+                <button onClick={() => ref.current.resetChanges()}>Reset</button>
+
+                {changes.map((change) => (
+                  <div key={change.id}>
+                    #{change.index + 1} {change.kind} - {change.status}
+                    <button onClick={() => ref.current.acceptChange(change.id)}>Accept</button>
+                    <button onClick={() => ref.current.rejectChange(change.id)}>Reject</button>
+                    {/* own text in place of the change - here: the modified side with a note added */}
+                    <button
+                      onClick={() => ref.current.editChange(change.id, [...change.modifiedLines, "// reviewed"])}
+                    >
+                      Accept + annotate
+                    </button>
+                  </div>
+                ))}
+
+                <pre>{result}</pre>
+              </>
+            );
+          }
+        </script>
+      </ace-editor>
+
+      <h3>How to use it - MonacoDiffManager (no custom element)</h3>
+      <ace-editor lang="javascript" readonly>
+        <script type="ace">
+          import { MonacoDiffManager } from "composite-monaco-diff/MonacoDiffManager";
+
+          const mgr = new MonacoDiffManager(container, { original, modified, language: "javascript" });
+
+          const offChanges = mgr.onDidUpdateChanges(({ changes }) => {});
+          const offResolve = mgr.onDidResolveChange(({ id, index, previousStatus, status, result }) => {});
+          const offResult = mgr.onDidChangeResult(({ result }) => {});
+
+          const changes = await mgr.whenChangesReady();
+
+          mgr.acceptChange(changes[0].id);
+          mgr.editChange(changes[1].id, "own text\nsecond line"); // string or array of lines
+          mgr.getResult();
+
+          offChanges(); // every on...() returns an unsubscribe function
+        </script>
+      </ace-editor>
+    </main>
+
+    <!--
+      <ace-editor> shows the snippets and the merged text. The "noconflict" build of Ace is required on a page
+      that also has Monaco: the regular build defines a global `require`, and Monaco's AMD loader refuses to
+      start next to a `require` that is not its own.
+    -->
+    <script
+      type="module"
+      src="https://stopsopa.github.io/ace-editor-webcomponent/ace-web-component.js"
+      data-main-ace="https://cdn.jsdelivr.net/npm/ace-builds@1.43.4/src-min-noconflict/ace.js"
+    ></script>
+    <script type="module" src="index.js"></script>
+  </body>
+</html>

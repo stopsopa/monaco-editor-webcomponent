@@ -7,10 +7,9 @@ on:
     branches:
       - "**"
 
-# Least privilege: every job declares only what it needs (see "permissions:" in each job).
-# Secrets are NOT set at workflow level: NPM_TOKEN is passed only to the single step that publishes,
-# so no other step (tests, builds, third party actions) can read it.
-permissions: {}
+permissions:
+  contents: read
+  id-token: write
 
 jobs:
   test:
@@ -26,7 +25,9 @@ jobs:
         run: echo "version=$(grep nodejs .tool-versions | awk '{print $2}')" >> $GITHUB_OUTPUT
 
       - name: Setup Node.js
-        uses: actions/setup-node@v4
+        uses: actions/setup-node@v6
+        registry-url: 'https://registry.npmjs.org'
+        package-manager-cache: false
         with:
           node-version: ${{ steps.node-version.outputs.version }}
 
@@ -176,7 +177,9 @@ jobs:
         run: echo "version=$(grep nodejs .tool-versions | awk '{print $2}')" >> $GITHUB_OUTPUT
 
       - name: Setup Node.js
-        uses: actions/setup-node@v4
+        uses: actions/setup-node@v6
+        registry-url: 'https://registry.npmjs.org'
+        package-manager-cache: false
         with:
           node-version: ${{ steps.node-version.outputs.version }}
 
@@ -209,7 +212,7 @@ jobs:
       - name: Release
         env:
           GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }} # provided automatically by github itself https://docs.github.com/en/actions/security-guides/automatic-token-authentication
-          NPM_TOKEN: ${{ secrets.NPM_TOKEN }} # search in keepassx
+          NPM_TOKEN: ${{ secrets.NPM_TOKEN }} # see .github/NPM_TOKEN.setup.md
         run: |
           set -x
           node node_modules/.bin/semantic-release --debug

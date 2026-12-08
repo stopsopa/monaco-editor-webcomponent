@@ -200,6 +200,91 @@ const { editor, monaco } = await ref.current!.whenReady(); // in an effect or ha
 
 `react` (>= 18) is a peer dependency the project already has; nothing else to install.
 
+## 5a. Selective merge: accept / reject changes
+
+The diff editor only shows the differences. The merge API decides which of them go into a third text, the **result**:
+the original plus the changes that were accepted. Pending and rejected changes keep the original lines. The two sides
+of the editor are never edited by it, and no UI is added - build your own on top of it
+([demo](https://stopsopa.github.io/monaco-editor-webcomponent/web-component/web-component/merge/index.html)).
+
+```js
+const el = document.querySelector("composite-monaco-diff");
+
+el.addEventListener("changesupdate", (e) => render(e.detail.changes)); // new diff, or a status changed
+el.addEventListener("resultchange", (e) => save(e.detail.result)); // the merged text is different
+el.addEventListener("changeresolve", (e) => {
+  const { id, index, previousStatus, status, result } = e.detail; // one change was accepted / rejected
+});
+
+const changes = await el.whenChangesReady(); // waits for Monaco and for the diff of the current texts
+// [{ id, index, status: "pending" | "accepted" | "rejected" | "edited", kind: "insert" | "delete" | "replace", originalLines, modifiedLines,
+//    originalStartLineNumber, originalEndLineNumber, modifiedStartLineNumber, modifiedEndLineNumber }]
+
+el.acceptChange(changes[0].id); // take it from "modified"; false when the id is unknown
+el.rejectChange(changes[1].id); // keep "original"
+el.editChange(changes[0].id, "own text\nsecond line"); // neither side as it is: your text in place of the change
+el.acceptAllChanges(); // el.result === el.modified
+el.rejectAllChanges(); // el.result === el.original
+el.resetChanges(); // all "pending" again
+
+el.result; // or el.getResult() - always up to date
+el.getChanges(); // current list with statuses (copies)
+```
+
+React: props `onChangesUpdate`, `onResultChange`, `onChangeResolve` (same payloads as `e.detail`), methods on the ref:
+
+```jsx
+<MonacoDiff
+  ref={ref}
+  original={a}
+  modified={b}
+  onChangesUpdate={({ changes }) => setChanges(changes)}
+  onResultChange={({ result }) => setResult(result)}
+/>;
+
+ref.current.acceptChange(change.id);
+```
+
+`MonacoDiffManager` has the same methods, with `onDidUpdateChanges()`, `onDidChangeResult()`, `onDidResolveChange()`
+(each returns an unsubscribe function) in place of the events.
+
+- **Comparison session.** Ids are stable while both texts stay the same. Setting `original` / `modified` to a different
+  text (or typing, when `editable`) starts a new comparison: new changes, new ids, everything pending, result = original.
+  Removing the element from the DOM drops the decisions too.
+- Changes can be resolved in any order and re-decided at any time; the result is rebuilt from the two texts every time.
+- **Accept a side, then modify it further:** `editChange(id, text)` resolves a change with your own text (status
+  `"edited"`, the lines are in `change.editedLines`). Start from `change.modifiedLines` or `change.originalLines`, let the
+  user edit them, pass the outcome. A string is split into lines (`""` = nothing is left in place of the change), an array
+  is taken as the lines. `acceptChange()` / `rejectChange()` / `resetChanges()` drop the edit. The editor's two sides stay
+  untouched.
+- The events tell what happens after the listener was added - read `el.getChanges()` / `el.result` for the current state.
+- Line numbers are Monaco's `ILineChange`: an end line of `0` means an empty range placed _after_ the start line
+  (`originalEndLineNumber === 0` = insertion, `modifiedEndLineNumber === 0` = deletion).
+- A line that differs only in leading / trailing whitespace is not a change for Monaco by default, so it stays as in the
+  original. To get such lines as changes: `(await el.whenReady()).editor.updateOptions({ ignoreTrimWhitespace: false })`.
+- `<ace-editor>` (or anything else built on Ace) on the same page: use Ace's `src-min-noconflict` build. The regular
+  build defines a global `require` and Monaco's loader then fails to start.
+
+## 5b. Resolve mode: arrows on both sides + manual editing
+
+The second way to deal with the differences: instead of building a third text, work on the two texts themselves until
+they are the same ([demo](https://stopsopa.github.io/monaco-editor-webcomponent/web-component/web-component/resolve/index.html)).
+
+```html
+<composite-monaco-diff resolve language="javascript">...</composite-monaco-diff>
+```
+
+- Both sides can be typed in (no `editable` needed).
+- Every difference has an arrow in the margin of each side: `->` on the original side copies that block to the modified
+  side, `<-` on the modified side copies that block to the original side. Ctrl/Cmd+Z undoes it.
+- Every arrow click and keystroke dispatches `change`; resolved when `e.detail.original === e.detail.modified`.
+- From code: `el.takeOriginal(id)` / `el.takeModified(id)` with an id from `el.getChanges()` (a new list after every
+  edit). These two **edit the texts** - unlike `acceptChange()` & co, which never touch them. Use one way or the other.
+- Lines that differ only in whitespace count as differences in this mode, and the side by side layout is kept in a
+  narrow container.
+- React: `<MonacoDiff resolve original={a} modified={b} onChange={({ original, modified }) => ...} />`.
+- Manager: `new MonacoDiffManager(container, { resolve: true })`, `setResolveMode()`, `takeOriginal()`, `takeModified()`.
+
 ## 6. Things that go wrong
 
 - **Nothing visible / very short editor:** the parent has no height.

@@ -18,6 +18,7 @@
   "exclude": [
     "node_modules",
     "dist",
+    "__linked",
     "vite-project",
     "es.ts",
     "tsc.ignore.ts",

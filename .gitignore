@@ -17,6 +17,8 @@ web-component/composite-monaco-diff.js
 web-component/trimLeft.js
 web-component/web-component/from-scripts/index.js
 web-component/web-component/from-js/index.js
+web-component/web-component/merge/index.js
+web-component/web-component/resolve/index.js
 web-component/urlchange/ChildSection.js
 web-component/urlchange/index.js
 web-component/urlchange/toolsURLSearchParams.js

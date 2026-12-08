@@ -41,7 +41,7 @@ EEE
       source: false,
       confirm: false,
     },
-    [`server`]: {
+    [`dev`]: {
       command: `   
 node --env-file .env --watch server.ts
       `,

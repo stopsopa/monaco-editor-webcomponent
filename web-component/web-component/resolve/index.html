@@ -1,0 +1,223 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>&lt;composite-monaco-diff resolve&gt; demo — resolve differences inside the editor</title>
+    <style>
+      html,
+      body {
+        height: 100%;
+        font-family: "Inter", sans-serif;
+      }
+      main {
+        margin: 12px 100px 80px;
+        max-width: 1200px;
+      }
+      h3 {
+        margin: 28px 0 8px;
+      }
+      p.note {
+        color: #5f6368;
+        font-size: 14px;
+        line-height: 1.5;
+      }
+      .toolbar {
+        display: flex;
+        flex-wrap: wrap;
+        align-items: center;
+        gap: 8px;
+      }
+      button {
+        font: inherit;
+        font-size: 14px;
+        padding: 4px 12px;
+        border: 1px solid #99999b;
+        border-radius: 4px;
+        background: #fff;
+        cursor: pointer;
+      }
+      button:hover {
+        background: #f1f3f4;
+      }
+      #status {
+        margin-left: auto;
+        font-size: 14px;
+        font-weight: 600;
+        padding: 4px 10px;
+        border-radius: 4px;
+        background: #fef7e0;
+      }
+      #status[data-resolved="true"] {
+        background: #e6f4ea;
+        color: #188038;
+      }
+    </style>
+    <link rel="stylesheet" href="../../../floating-label-pattern.css" />
+
+    <link rel="preconnect" href="https://rsms.me/" />
+    <link rel="stylesheet" href="https://rsms.me/inter/inter.css" />
+  </head>
+  <body>
+    <center-and-height-resizer left="100px" center="1200px" height="100px" style="padding: 12px">
+      <a href="javascript:location.href=location.href.split('?')[0]" class="gcp-css">off</a>
+      <span style="padding: 0 10px">|</span>
+      <a
+        href="https://github.com/stopsopa/monaco-editor-webcomponent/tree/main/web-component/web-component/resolve"
+        class="gcp-css"
+        >source</a
+      >
+    </center-and-height-resizer>
+    <br />
+    <center-and-height-resizer left="100px" center="1200px" height="380px">
+      <composite-monaco-diff id="diff" resolve language="javascript">
+        <script type="text/original">
+          const config = {
+            name: "demo",
+            version: "1.0.0",
+            port: 8080,
+          };
+
+          function start(server) {
+            console.log("starting");
+            server.listen(config.port);
+          }
+
+          function stop(server) {
+            server.close();
+            console.log("stopped");
+          }
+
+          export { start, stop };
+        </script>
+        <script type="text/modified">
+          const config = {
+            name: "demo",
+            version: "1.1.0",
+            port: 8080,
+          };
+
+          function start(server) {
+            console.log("starting");
+            server.listen(config.port);
+            console.log("listening on " + config.port);
+          }
+
+          function stop(server) {
+            server.close();
+          }
+
+          export { start, stop };
+        </script>
+      </composite-monaco-diff>
+    </center-and-height-resizer>
+
+    <main>
+      <p class="note">
+        One attribute, <code>resolve</code>, and the diff editor itself is the tool: for every difference the
+        <strong>&rarr;</strong> in the margin of the left side copies the left block to the right side, the
+        <strong>&larr;</strong> in the margin of the right side copies the right block to the left side, and both sides
+        can be typed in. Keep going until nothing is highlighted - then both sides hold the same text, and that text is
+        the outcome. Ctrl/Cmd+Z undoes an arrow like any other edit.
+      </p>
+
+      <div class="toolbar">
+        <button type="button" data-testid="start-over">Start over</button>
+        <span id="status" data-testid="status"></span>
+      </div>
+
+      <h3>Outcome - <code>el.modified</code> (equal to <code>el.original</code> once resolved)</h3>
+      <ace-editor id="outcome" lang="javascript" readonly min-height-lines="5"></ace-editor>
+
+      <h3>How to use it - web component</h3>
+      <ace-editor lang="html" readonly>
+        <script type="ace">
+          &lt;script
+            type="module"
+            src="https://stopsopa.github.io/monaco-editor-webcomponent/web-component/composite-monaco-diff.js"
+          >&lt;/script>
+
+          &lt;div style="height: 400px">
+            &lt;!-- "resolve": both sides editable + an arrow per difference on each side -->
+            &lt;composite-monaco-diff id="diff" resolve language="javascript">
+              &lt;script type="text/original">
+                const a = 1;
+                const b = 2;
+              &lt;/script>
+              &lt;script type="text/modified">
+                const a = 10;
+                const b = 2;
+                const c = 3;
+              &lt;/script>
+            &lt;/composite-monaco-diff>
+          &lt;/div>
+
+          &lt;script type="module">
+            const el = document.getElementById("diff");
+
+            // fires for every arrow click and every keystroke, on either side
+            el.addEventListener("change", (e) => {
+              const { original, modified } = e.detail;
+
+              if (original === modified) {
+                console.log("resolved", modified);
+              }
+            });
+
+            // how many differences are left (new list after every edit)
+            el.addEventListener("changesupdate", (e) => console.log(e.detail.changes.length));
+
+            // the arrows from code - ids come from the current list of changes
+            await customElements.whenDefined("composite-monaco-diff");
+            const changes = await el.whenChangesReady();
+
+            el.takeOriginal(changes[0].id); // "->": the modified side gets the original block
+            // el.takeModified(changes[0].id); // "<-": the original side gets the modified block
+
+            // switch the mode at any time
+            el.removeAttribute("resolve");
+            el.setAttribute("resolve", "");
+          &lt;/script>
+        </script>
+      </ace-editor>
+
+      <h3>How to use it - React</h3>
+      <ace-editor lang="jsx" readonly>
+        <script type="ace">
+          // npm install composite-monaco-diff
+          import { useState } from "react";
+          import { MonacoDiff } from "composite-monaco-diff/react";
+
+          export default function Resolve({ ours, theirs, onResolved }) {
+            const [left, setLeft] = useState(ours);
+            const [right, setRight] = useState(theirs);
+
+            return (
+              <div style={{ height: 400 }}>
+                <MonacoDiff
+                  resolve
+                  language="javascript"
+                  original={left}
+                  modified={right}
+                  onChange={({ original, modified }) => {
+                    setLeft(original);
+                    setRight(modified);
+                    if (original === modified) onResolved(modified);
+                  }}
+                />
+              </div>
+            );
+          }
+        </script>
+      </ace-editor>
+    </main>
+
+    <!-- "noconflict" build of Ace: the regular one defines a global `require` that stops Monaco's AMD loader -->
+    <script
+      type="module"
+      src="https://stopsopa.github.io/ace-editor-webcomponent/ace-web-component.js"
+      data-main-ace="https://cdn.jsdelivr.net/npm/ace-builds@1.43.4/src-min-noconflict/ace.js"
+    ></script>
+    <script type="module" src="index.js"></script>
+  </body>
+</html>
