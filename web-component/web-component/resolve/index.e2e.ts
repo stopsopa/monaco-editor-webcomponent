@@ -99,6 +99,21 @@ test.describe("api", () => {
     });
   }
 
+  test("no error inside Monaco when an arrow removes the last line of a side", async ({ page }) => {
+    // Monaco's own gutter between the panes used to throw "Illegal value for lineNumber" here
+    const errors = collectPageErrors(page);
+
+    const outcome = await resolveAll(page, "const a = 1;\nconst b = 2;", "const a = 10;\nconst b = 2;\nconst c = 3;", [
+      "takeModified",
+      "takeOriginal",
+    ]);
+    await page.waitForTimeout(500);
+
+    expect(outcome.modified).toBe("const a = 10;\nconst b = 2;");
+    expect(outcome.original).toBe(outcome.modified);
+    expect(errors).toEqual([]);
+  });
+
   test("mixed: every arrow removes one difference and both sides end up the same", async ({ page }) => {
     const { original, modified } = cases.at(-1)!;
 

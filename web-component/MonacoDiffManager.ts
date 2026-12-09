@@ -908,6 +908,7 @@ export class MonacoDiffManager {
     glyphMargin: boolean;
     useInlineViewWhenSpaceIsLimited: boolean | undefined;
     renderMarginRevertIcon: boolean;
+    renderGutterMenu: boolean;
   };
   private _takeGlyphs: Record<Side, Monaco.editor.IEditorDecorationsCollection> | null = null;
 
@@ -934,6 +935,7 @@ export class MonacoDiffManager {
       glyphMargin: options.editorOptions?.glyphMargin ?? false,
       useInlineViewWhenSpaceIsLimited: options.editorOptions?.useInlineViewWhenSpaceIsLimited,
       renderMarginRevertIcon: options.editorOptions?.renderMarginRevertIcon ?? true,
+      renderGutterMenu: options.editorOptions?.renderGutterMenu ?? true,
     };
 
     this._readyPromise = this._init(options);
@@ -1150,6 +1152,10 @@ export class MonacoDiffManager {
       glyphMargin: this._resolve || base.glyphMargin,
       // Monaco's own revert arrow (between the panes, visible on hover only) would be a second `->`
       renderMarginRevertIcon: this._resolve ? false : base.renderMarginRevertIcon,
+      // ...and so would the arrow of Monaco's gutter menu between the panes. Besides, that gutter throws
+      // "Illegal value for lineNumber" when it renders an outdated diff after the last line was removed -
+      // which is exactly what an arrow does at the end of a text.
+      renderGutterMenu: this._resolve ? false : base.renderGutterMenu,
       // resolving needs to see both sides, and the original side has no glyph margin in the inline view:
       // no automatic switch to the inline view in a narrow container - unless the caller decided
       useInlineViewWhenSpaceIsLimited: base.useInlineViewWhenSpaceIsLimited ?? !this._resolve,

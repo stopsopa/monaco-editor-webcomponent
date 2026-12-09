@@ -295,6 +295,41 @@ they are the same ([demo](https://stopsopa.github.io/monaco-editor-webcomponent/
 - React: `<MonacoDiff resolve original={a} modified={b} onChange={({ original, modified }) => ...} />`.
 - Manager: `new MonacoDiffManager(container, { resolve: true })`, `setResolveMode()`, `takeOriginal()`, `takeModified()`.
 
+Complete page: **Example 2** in section 11.
+
+### Optional: pressing an arrow from your own code
+
+Only for your own buttons or shortcuts; each call does exactly what a click on one arrow does. The list of differences
+is a new one after every edit, so read it again before the next call.
+
+```js
+const el = document.getElementById("diff");
+
+// example: a button "keep everything from the left side"
+document.getElementById("keep-left").addEventListener("click", async () => {
+  for (;;) {
+    const changes = await el.whenChangesReady(); // differences of the texts as they are now
+    if (changes.length === 0) break; // nothing left: both sides are the same
+
+    // same as clicking the "->" arrow of the first difference:
+    // its block on the RIGHT side is replaced with the block from the LEFT side
+    el.takeOriginal(changes[0].id);
+  }
+});
+
+// example: a button "keep everything from the right side"
+document.getElementById("keep-right").addEventListener("click", async () => {
+  for (;;) {
+    const changes = await el.whenChangesReady();
+    if (changes.length === 0) break;
+
+    // same as clicking the "<-" arrow of the first difference:
+    // its block on the LEFT side is replaced with the block from the RIGHT side
+    el.takeModified(changes[0].id);
+  }
+});
+```
+
 ## 8. Things that go wrong
 
 - **Nothing visible / very short editor:** the parent has no height.
@@ -342,9 +377,25 @@ import { CenterAndHeightResizer } from "composite-monaco-diff/CenterAndHeightRes
 import modURLSearchParams from "composite-monaco-diff/urlchange/urlchange"; // form state in the query string
 ```
 
-## 11. Complete example
+## 11. Complete examples
 
-A read-only diff from markup and an editable one filled from JavaScript (Monaco is still downloaded once).
+Two separate pages for the two jobs of the component. Pick the one that matches the task.
+
+| Example | Job                                                                                   | Key markup                        |
+| ------- | ------------------------------------------------------------------------------------- | --------------------------------- |
+| **1**   | **Just show a diff** (viewer, optionally with an editable right side)                 | `<composite-monaco-diff>`         |
+| **2**   | **Resolve differences** until both sides are the same (arrows on both sides + typing) | `<composite-monaco-diff resolve>` |
+
+### Example 1 - just show a diff
+
+One page with **two independent diffs**, to show the two ways of giving the component its texts. They are alternatives:
+a real page normally needs only one of them - copy the variant that fits, not both.
+
+- **Variant A** - texts written in the HTML, read-only viewer. No JavaScript needed.
+- **Variant B** - empty element, texts set from JavaScript, `editable`. Everything in the `<script type="module">` at
+  the bottom belongs to variant B only.
+
+Having both on one page is fine too: Monaco is downloaded once however many diffs there are.
 
 ```html
 <!doctype html>
@@ -365,6 +416,7 @@ A read-only diff from markup and an editable one filled from JavaScript (Monaco 
     </style>
   </head>
   <body>
+    <!-- VARIANT A: texts in the markup, read-only. Complete as it is - no JavaScript. -->
     <div class="diff">
       <composite-monaco-diff language="json">
         <script type="text/original">
@@ -382,13 +434,17 @@ A read-only diff from markup and an editable one filled from JavaScript (Monaco 
       </composite-monaco-diff>
     </div>
 
+    <!-- VARIANT B: no <script> children, texts come from JavaScript (below), the user can edit the right side. -->
     <div class="diff">
       <composite-monaco-diff id="playground" language="javascript" editable></composite-monaco-diff>
     </div>
 
+    <!-- controls and output of variant B -->
+
     <button id="to-python">Switch to Python</button>
     <pre id="output"></pre>
 
+    <!-- JavaScript of variant B only (variant A needs none) -->
     <script type="module">
       const el = document.getElementById("playground");
       const output = document.getElementById("output");
@@ -413,6 +469,120 @@ A read-only diff from markup and an editable one filled from JavaScript (Monaco 
     </script>
   </body>
 </html>
+```
+
+### Example 2 - resolve differences
+
+The arrows and the editing need **no JavaScript**: the `resolve` attribute is the whole feature (section 7). The script
+only watches - it shows how many differences are left and the outcome. Do not add `editable`, and do not call
+`acceptChange()` & co here.
+
+```html
+<script
+  type="module"
+  src="https://stopsopa.github.io/monaco-editor-webcomponent/web-component/composite-monaco-diff.js"
+></script>
+
+<div style="height: 400px">
+  <!-- "resolve" = both sides editable + an arrow per difference on each side. Nothing else is needed. -->
+  <composite-monaco-diff id="diff" resolve language="javascript">
+    <script type="text/original">
+      const config = {
+        name: "demo",
+        version: "1.0.0",
+        port: 8080,
+      };
+
+      function start(server) {
+        console.log("starting");
+        server.listen(config.port);
+      }
+
+      function stop(server) {
+        server.close();
+        console.log("stopped");
+      }
+
+      export { start, stop };
+    </script>
+    <script type="text/modified">
+      const config = {
+        name: "demo",
+        version: "1.1.0",
+        port: 8080,
+      };
+
+      function start(server) {
+        console.log("starting");
+        server.listen(config.port);
+        console.log("listening on " + config.port);
+      }
+
+      function stop(server) {
+        server.close();
+      }
+
+      export { start, stop };
+    </script>
+  </composite-monaco-diff>
+</div>
+
+<span id="status"></span>
+<pre id="outcome"></pre>
+
+<script type="module">
+  const el = document.getElementById("diff");
+  const status = document.getElementById("status");
+  const outcome = document.getElementById("outcome");
+
+  function render() {
+    const resolved = el.original === el.modified;
+    const left = el.getChanges().length; // differences still highlighted
+
+    status.textContent = resolved ? "Resolved - both sides are the same" : `${left} differences left`;
+    outcome.textContent = el.modified;
+  }
+
+  // the user clicked an arrow or typed something, on either side
+  el.addEventListener("change", render);
+
+  // the editor finished comparing the new texts (the list of differences is up to date)
+  el.addEventListener("changesupdate", render);
+
+  // first render, once the first comparison is done
+  await customElements.whenDefined("composite-monaco-diff");
+  await el.whenChangesReady();
+  render();
+</script>
+```
+
+The same in React:
+
+```jsx
+// npm install composite-monaco-diff
+import { useState } from "react";
+import { MonacoDiff } from "composite-monaco-diff/react";
+
+export default function Resolve({ ours, theirs, onResolved }) {
+  const [left, setLeft] = useState(ours);
+  const [right, setRight] = useState(theirs);
+
+  return (
+    <div style={{ height: 400 }}>
+      <MonacoDiff
+        resolve
+        language="javascript"
+        original={left}
+        modified={right}
+        onChange={({ original, modified }) => {
+          setLeft(original);
+          setRight(modified);
+          if (original === modified) onResolved(modified);
+        }}
+      />
+    </div>
+  );
+}
 ```
 
 ## Checklist

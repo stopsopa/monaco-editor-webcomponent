@@ -129,7 +129,12 @@
       <h3>Outcome - <code>el.modified</code> (equal to <code>el.original</code> once resolved)</h3>
       <ace-editor id="outcome" lang="javascript" readonly min-height-lines="5"></ace-editor>
 
-      <h3>How to use it - web component</h3>
+      <h3>How to use it - web component (this is what runs on this page)</h3>
+      <p class="note">
+        The arrows and the editing need <strong>no JavaScript</strong>: the <code>resolve</code> attribute is the whole
+        feature. The script below only <em>watches</em> - it is the code behind the status badge and the "Outcome" box
+        above.
+      </p>
       <ace-editor lang="html" readonly>
         <script type="ace">
           &lt;script
@@ -138,46 +143,112 @@
           >&lt;/script>
 
           &lt;div style="height: 400px">
-            &lt;!-- "resolve": both sides editable + an arrow per difference on each side -->
+            &lt;!-- "resolve" = both sides editable + an arrow per difference on each side. Nothing else is needed. -->
             &lt;composite-monaco-diff id="diff" resolve language="javascript">
               &lt;script type="text/original">
-                const a = 1;
-                const b = 2;
+                const config = {
+                  name: "demo",
+                  version: "1.0.0",
+                  port: 8080,
+                };
+
+                function start(server) {
+                  console.log("starting");
+                  server.listen(config.port);
+                }
+
+                function stop(server) {
+                  server.close();
+                  console.log("stopped");
+                }
+
+                export { start, stop };
               &lt;/script>
               &lt;script type="text/modified">
-                const a = 10;
-                const b = 2;
-                const c = 3;
+                const config = {
+                  name: "demo",
+                  version: "1.1.0",
+                  port: 8080,
+                };
+
+                function start(server) {
+                  console.log("starting");
+                  server.listen(config.port);
+                  console.log("listening on " + config.port);
+                }
+
+                function stop(server) {
+                  server.close();
+                }
+
+                export { start, stop };
               &lt;/script>
             &lt;/composite-monaco-diff>
           &lt;/div>
 
+          &lt;span id="status">&lt;/span>
+          &lt;pre id="outcome">&lt;/pre>
+
           &lt;script type="module">
             const el = document.getElementById("diff");
+            const status = document.getElementById("status");
+            const outcome = document.getElementById("outcome");
 
-            // fires for every arrow click and every keystroke, on either side
-            el.addEventListener("change", (e) => {
-              const { original, modified } = e.detail;
+            function render() {
+              const resolved = el.original === el.modified;
+              const left = el.getChanges().length; // differences still highlighted
 
-              if (original === modified) {
-                console.log("resolved", modified);
-              }
-            });
+              status.textContent = resolved ? "Resolved - both sides are the same" : `${left} differences left`;
+              outcome.textContent = el.modified;
+            }
 
-            // how many differences are left (new list after every edit)
-            el.addEventListener("changesupdate", (e) => console.log(e.detail.changes.length));
+            // the user clicked an arrow or typed something, on either side
+            el.addEventListener("change", render);
 
-            // the arrows from code - ids come from the current list of changes
+            // the editor finished comparing the new texts (the list of differences is up to date)
+            el.addEventListener("changesupdate", render);
+
+            // first render, once the first comparison is done
             await customElements.whenDefined("composite-monaco-diff");
-            const changes = await el.whenChangesReady();
-
-            el.takeOriginal(changes[0].id); // "->": the modified side gets the original block
-            // el.takeModified(changes[0].id); // "<-": the original side gets the modified block
-
-            // switch the mode at any time
-            el.removeAttribute("resolve");
-            el.setAttribute("resolve", "");
+            await el.whenChangesReady();
+            render();
           &lt;/script>
+        </script>
+      </ace-editor>
+
+      <h3>Optional - pressing an arrow from your own code</h3>
+      <p class="note">
+        Not used on this page. Only for your own buttons or shortcuts: each call does exactly what a click on one arrow
+        does. <code>changes</code> is the current list of differences, top to bottom; it is a new list after every edit,
+        so read it again before the next call.
+      </p>
+      <ace-editor lang="javascript" readonly>
+        <script type="ace">
+          const el = document.getElementById("diff");
+
+          // example: a button "keep everything from the left side"
+          document.getElementById("keep-left").addEventListener("click", async () => {
+            for (;;) {
+              const changes = await el.whenChangesReady(); // differences of the texts as they are now
+              if (changes.length === 0) break; // nothing left: both sides are the same
+
+              // same as clicking the "->" arrow of the first difference:
+              // its block on the RIGHT side is replaced with the block from the LEFT side
+              el.takeOriginal(changes[0].id);
+            }
+          });
+
+          // example: a button "keep everything from the right side"
+          document.getElementById("keep-right").addEventListener("click", async () => {
+            for (;;) {
+              const changes = await el.whenChangesReady();
+              if (changes.length === 0) break;
+
+              // same as clicking the "<-" arrow of the first difference:
+              // its block on the LEFT side is replaced with the block from the RIGHT side
+              el.takeModified(changes[0].id);
+            }
+          });
         </script>
       </ace-editor>
 
