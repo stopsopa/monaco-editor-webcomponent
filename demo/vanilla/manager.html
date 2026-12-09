@@ -1,0 +1,32 @@
+<!doctype html>
+<html lang="en" data-demo="manager">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>Without the custom element (native JS)</title>
+    <link rel="stylesheet" href="../../gcp-css.css" />
+    <link rel="stylesheet" href="../tabs/vanilla-tabs.css" />
+    <link rel="stylesheet" href="../demo.css" />
+    <!-- no <composite-monaco-diff> here: the example imports MonacoDiffManager itself -->
+    <!--
+      <ace-editor> shows the code. The "noconflict" build of Ace is required on a page which also has Monaco:
+      the regular build defines a global `require` which stops the AMD loader of Monaco.
+    -->
+    <script
+      type="module"
+      src="https://stopsopa.github.io/ace-editor-webcomponent/ace-web-component.js"
+      data-main-ace="https://cdn.jsdelivr.net/npm/ace-builds@1.43.4/src-min-noconflict/ace.js"
+    ></script>
+    <!-- <alert-box> shows the text above the example -->
+    <script src="https://stopsopa.github.io/alert-webcomponent/alert-box.js"></script>
+  </head>
+  <body>
+    <!--
+      No bundler, no framework. page.js (page.ts compiled) renders the header and the texts from ../demos.js and
+      injects the example of this page: ./examples/manager.htm + ./examples/manager.js
+      The same demo in React: vite-project/react/manager.html
+    -->
+    <div id="page"></div>
+    <script type="module" src="./page.js"></script>
+  </body>
+</html>

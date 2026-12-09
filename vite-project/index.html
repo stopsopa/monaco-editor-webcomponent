@@ -2,34 +2,15 @@
 <html lang="en">
   <head>
     <meta charset="UTF-8" />
-    <link rel="icon" type="image/svg+xml" href="/favicon.svg" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-    <title>vite-project</title>
-    <link rel="stylesheet" href="https://stopsopa.github.io/pages/js/popper/html-vanilla/popover.css" />
-    <link href="https://fonts.cdnfonts.com/css/jetbrains-mono" rel="stylesheet" />
-    <style>
-      body,
-      pre {
-        /* font-family: "JetBrains Mono", monospace; */
-        font-family: "JetBrains Mono", sans-serif;
-      }
-      pre {
-        line-height: 19px;
-        font-size: 13px;
-      }
-    </style>
+    <title>composite-monaco-diff - React demos</title>
   </head>
   <body>
-    <div id="root"></div>
     <!--
-      <ace-editor> for code snippets (pages/MonacoDiffMergeDemo.tsx). The "noconflict" build of Ace is required
-      next to Monaco: the regular build defines a global `require` that stops Monaco's AMD loader.
+      Only a list of the React pages, for the dev server of Vite (npm run dev), where this is the page at "/".
+      The dashboard of the project, with both flavours, is ../index.html.
     -->
-    <script
-      type="module"
-      src="https://stopsopa.github.io/ace-editor-webcomponent/ace-web-component.js"
-      data-main-ace="https://cdn.jsdelivr.net/npm/ace-builds@1.43.4/src-min-noconflict/ace.js"
-    ></script>
-    <script type="module" src="/src/main.tsx"></script>
+    <div id="root"></div>
+    <script type="module" src="./src/demo/list.ts"></script>
   </body>
 </html>

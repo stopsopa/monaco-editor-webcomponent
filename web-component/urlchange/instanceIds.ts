@@ -6,8 +6,7 @@
  * equal to its default is removed from the URL - an instance with only default values would vanish.
  * So the list lives in its own key: `ids=1,2,3`.
  *
- * Used by the vanilla demo (web-component/urlchange/index.ts) and the React demos
- * (vite-project/src/pages/MonacoDiffDemoPage.tsx). Pure functions, no DOM access.
+ * Used by the vanilla demo (web-component/urlchange/index.ts). Pure functions, no DOM access.
  *
  *   const ids = parseInstanceIds(new URLSearchParams(location.search));   // [1, 3]
  *   const next = withInstanceIds(new URLSearchParams(location.search), [...ids, nextInstanceId(ids)]);

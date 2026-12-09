@@ -1,0 +1,288 @@
+/*
+  Layout of the dashboard (../index.html) and of the demo pages of both flavours only.
+  Form controls, buttons and links are styled by ../gcp-css.css, tabs by ./tabs/vanilla-tabs.css.
+
+  Loaded in:
+    index.html, demo/vanilla/*.html           <link rel="stylesheet" href=".../demo/demo.css" />
+    vite-project/src/demo/main.tsx            import "../../../demo/demo.css";
+*/
+body {
+  font-family: "Google Sans", Roboto, Arial, sans-serif;
+  margin: 0;
+  padding: 20px;
+  color: #3c4043;
+  /* gcp-css: the floating label covers the border of its field with this color */
+  --gcp-css-bg: #ffffff;
+}
+code {
+  font-size: 0.92em;
+  padding: 1px 4px;
+  border-radius: 3px;
+  background: #f1f3f4;
+}
+@media print {
+  github-ribbon {
+    display: none;
+  }
+}
+
+/* ─── header of a demo page ─────────────────────────────────────────────── */
+.nav {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px;
+  padding-bottom: 12px;
+  margin-bottom: 16px;
+  border-bottom: 1px solid #dadce0;
+}
+.nav h1 {
+  font-size: 18px;
+  margin: 0 12px 0 0;
+}
+.nav .spacer {
+  flex: 1;
+}
+.flavour {
+  font-size: 12px;
+  padding: 2px 8px;
+  border-radius: 10px;
+  background: #e8f0fe;
+  color: #1a73e8;
+}
+/* icon of a flavour (native JS / React): left of the title of a demo page, in the headers of the table of
+   demos and left of the name of a skill on the dashboard. Markup: demo/techIcons.ts */
+.tech-icon {
+  display: inline-flex;
+  flex: none;
+}
+.nav .tech-icon {
+  margin-right: -2px;
+}
+
+/* ─── body of a demo page ───────────────────────────────────────────────── */
+.intro {
+  max-width: 900px;
+}
+.intro p {
+  font-size: 14px;
+  line-height: 22px;
+  color: #3c4043;
+  margin: 0 0 10px 0;
+}
+.intro p:last-child {
+  margin-bottom: 0;
+}
+[data-vanilla-tabs] {
+  margin-top: 16px;
+}
+/* controls above the example: values kept in the url */
+.knobs {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: flex-start;
+  gap: 8px 24px;
+  padding: 16px 0 0 0;
+}
+.knobs .input-wrapper {
+  width: 240px;
+}
+.knobs .checkbox-wrapper {
+  padding-top: 8px;
+}
+.knob-range {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  width: 240px;
+  margin-bottom: 19px;
+  font-size: 12px;
+  color: #5f6368;
+}
+.knob-range input {
+  width: 100%;
+  margin: 0;
+}
+.example {
+  padding: 16px 0 8px 0;
+}
+/* plain elements of the examples: the examples carry no classes, so the code shown stays clean */
+.example pre {
+  margin: 8px 0;
+  padding: 10px 12px;
+  border-radius: 4px;
+  background: #f8f9fa;
+  border: 1px solid #dadce0;
+  font-size: 12px;
+  line-height: 18px;
+  overflow-x: auto;
+}
+.example ol,
+.example ul {
+  padding-left: 20px;
+  font-size: 14px;
+  line-height: 22px;
+}
+.example li {
+  margin-bottom: 8px;
+}
+.example section {
+  padding: 12px 0;
+  border-top: 1px solid #dadce0;
+}
+.example select {
+  font: inherit;
+  font-size: 14px;
+  padding: 4px 8px;
+}
+.example p {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px;
+  margin: 12px 0;
+}
+/* text above the editor with the code */
+.cue {
+  font-size: 13px;
+  line-height: 20px;
+  color: #5f6368;
+  margin: 16px 0 8px 0;
+}
+.code ace-editor {
+  display: block;
+}
+
+/* ─── dashboard ─────────────────────────────────────────────────────────── */
+.home {
+  max-width: 860px;
+}
+.home h1 {
+  font-size: 28px;
+  margin: 0 0 12px 0;
+}
+.home > .gcp-css p,
+.home .lead {
+  font-size: 14px;
+  line-height: 22px;
+  color: #3c4043;
+}
+.home table {
+  border-collapse: collapse;
+  margin: 12px 0;
+  width: 100%;
+}
+.home th,
+.home td {
+  text-align: left;
+  vertical-align: top;
+  padding: 10px 16px 10px 0;
+  border-bottom: 1px solid #eceff1;
+}
+.home td:not(:first-child),
+.home th:not(:first-child) {
+  white-space: nowrap;
+  width: 1%;
+}
+.home td small {
+  display: block;
+  margin-top: 2px;
+  font-size: 13px;
+  line-height: 19px;
+  color: #5f6368;
+}
+.th {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+}
+.th .tech-icon svg,
+.copy .tech-icon svg {
+  width: 18px;
+  height: 18px;
+}
+.links {
+  padding-left: 20px;
+  font-size: 14px;
+  line-height: 26px;
+}
+/* tab "Skills": one block per skill - name to copy, what it is, install command to copy, GitHub links */
+.skill {
+  padding: 16px 0;
+  border-bottom: 1px solid #dadce0;
+}
+.skill p {
+  margin: 8px 0;
+  font-size: 14px;
+  line-height: 22px;
+}
+.copy {
+  display: flex;
+  align-items: center;
+  gap: 4px;
+}
+.copy input {
+  box-sizing: content-box;
+  min-width: 0;
+  max-width: 100%;
+  padding: 2px 6px;
+  border: 1px solid #dadce0;
+  border-radius: 4px;
+  background: #f8f9fa;
+  color: #3c4043;
+  font:
+    12px/18px ui-monospace,
+    SFMono-Regular,
+    Menlo,
+    monospace;
+  cursor: text;
+}
+.copy.skill-name input {
+  font-size: 14px;
+  font-weight: 600;
+}
+.copy input:focus {
+  outline: 2px solid #1a73e8;
+  outline-offset: 0;
+  background: #fff;
+}
+.copy button {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  flex: none;
+  padding: 3px;
+  border: 1px solid transparent;
+  border-radius: 4px;
+  background: none;
+  color: #5f6368;
+  cursor: pointer;
+}
+.copy button:hover,
+.copy button:focus-visible {
+  border-color: #dadce0;
+  background: #f1f3f4;
+  color: #1a73e8;
+}
+.skill .github {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 4px 12px;
+  font-size: 13px;
+  color: #5f6368;
+}
+/* "copied" above the pressed copy button: a popover (top layer), left / top set by demo/home.ts */
+.tooltip {
+  position: fixed;
+  inset: auto;
+  margin: 0;
+  padding: 4px 8px;
+  border: 0;
+  border-radius: 4px;
+  background: #3c4043;
+  color: #fff;
+  font-size: 12px;
+  line-height: 16px;
+  transform: translate(-50%, -100%);
+}

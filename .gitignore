@@ -32,6 +32,13 @@ web-component/urlchange/demoWiring.js
 web-component/urlchange/instanceIds.js
 
 # compiled next to their .ts source by: tsc -p tsconfig.watch.json (build.sh / xx transpile)
+# demo/: only these. NOT ignored there, they are sources: demo/vanilla/examples/*.js (examples of the native JS
+# demos), demo/queryparams/core/*.js and demo/tabs/vanilla-tabs.esm.js (copied libraries)
+/demo/demos.js
+/demo/home.js
+/demo/techIcons.js
+/demo/urlState.js
+/demo/vanilla/page.js
 lib/cacheTemplate.js
 lib/template.js
 lib/utils.js

@@ -1,0 +1,27 @@
+<!doctype html>
+<html lang="en" data-demo="merge">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>Selective merge (React)</title>
+    <!--
+      <ace-editor> shows the code. The "noconflict" build of Ace is required on a page which also has Monaco:
+      the regular build defines a global `require` which stops the AMD loader of Monaco.
+    -->
+    <script
+      type="module"
+      src="https://stopsopa.github.io/ace-editor-webcomponent/ace-web-component.js"
+      data-main-ace="https://cdn.jsdelivr.net/npm/ace-builds@1.43.4/src-min-noconflict/ace.js"
+    ></script>
+    <!-- <alert-box> shows the text above the example -->
+    <script src="https://stopsopa.github.io/alert-webcomponent/alert-box.js"></script>
+  </head>
+  <body>
+    <!--
+      The example of this page: the React component src/demo/examples/merge.tsx, rendered by src/demo/main.tsx.
+      The same demo in native JS: demo/vanilla/merge.html (root of the repository)
+    -->
+    <div id="root"></div>
+    <script type="module" src="../src/demo/main.tsx"></script>
+  </body>
+</html>

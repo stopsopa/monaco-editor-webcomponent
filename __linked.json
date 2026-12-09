@@ -1,5 +1,10 @@
 // call it:
 // ai linkrepo restore __linked.json
 // to restore
-// see more: https://stopsopa.github.io/viewer.html?file=%2Fpages%2Fai%2Fxx%2Flinkrepo.sh
-["STOPSOPA__monaco-editor-webcomponent-sandbox"]
+// see more: https://stopsopa.github.io/viewer.html?file=%2Fpages%2Fai%2Fxx%2Flinkrepo%2Flinkrepo.sh
+[
+  "STOPSOPA__monaco-editor-webcomponent-sandbox",
+  "STOPSOPA__popover",
+  "STOPSOPA__queryParams",
+  "STOPSOPA__select-component"
+]

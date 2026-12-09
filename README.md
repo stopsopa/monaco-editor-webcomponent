@@ -31,11 +31,11 @@ This repository is here to just simplify this process to allow usage from vanill
 
 https://www.npmjs.com/package/composite-monaco-diff
 
-https://stopsopa.github.io/monaco-editor-webcomponent/
+Demos, from the simplest to the most advanced, each one in native JS and in React: https://stopsopa.github.io/monaco-editor-webcomponent/
 
 # Usage
 
-Full API table and live examples: https://stopsopa.github.io/monaco-editor-webcomponent/docs/api.html
+Full API table: https://stopsopa.github.io/monaco-editor-webcomponent/docs/api.html
 
 Monaco itself is not bundled. It is loaded at runtime from a public CDN (jsDelivr, then unpkg, then cdnjs) through Monaco's AMD loader, see [Loading Monaco](#loading-monaco).
 
@@ -115,7 +115,7 @@ Things worth knowing:
 The diff editor only shows the differences. The merge API decides which of them go into a third text, the **result**:
 the original plus the changes that were accepted. Pending and rejected changes keep the original lines. The two sides
 of the editor are never edited by it, and no UI is added - build your own on top of it
-([demo](https://stopsopa.github.io/monaco-editor-webcomponent/web-component/web-component/merge/index.html)).
+(demo: [native JS](https://stopsopa.github.io/monaco-editor-webcomponent/demo/vanilla/merge.html), [React](https://stopsopa.github.io/monaco-editor-webcomponent/vite-project/dist/react/merge.html)).
 
 ```js
 const el = document.querySelector("composite-monaco-diff");
@@ -178,7 +178,8 @@ ref.current.acceptChange(change.id);
 ## Resolve mode: arrows on both sides + manual editing
 
 The second way to deal with the differences: instead of building a third text, work on the two texts themselves until
-they are the same ([demo](https://stopsopa.github.io/monaco-editor-webcomponent/web-component/web-component/resolve/index.html)).
+they are the same (demo: [native JS](https://stopsopa.github.io/monaco-editor-webcomponent/demo/vanilla/resolve.html),
+[React](https://stopsopa.github.io/monaco-editor-webcomponent/vite-project/dist/react/resolve.html)).
 
 ```html
 <composite-monaco-diff resolve language="javascript">...</composite-monaco-diff>

@@ -1,3 +1,10 @@
 {
-  "typescript.tsdk": "node_modules/typescript/lib"
+  "typescript.tsdk": "node_modules/typescript/lib",
+  "search.exclude": {
+    "**/__linked": true
+  },
+  "files.watcherExclude": {
+    "**/__linked/**": true
+  },
+  "git.repositoryScanIgnoredFolders": ["node_modules", "__linked"]
 }

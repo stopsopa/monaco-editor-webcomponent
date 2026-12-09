@@ -72,7 +72,8 @@ app.get("/health", (req, res) => {
 
 app.use(
   express.static(distDir, {
-    maxAge: "356d",
+    // files of this repository change while working on them: the browser asks every time (ETag -> 304)
+    maxAge: 0,
     index: false,
   }),
 );
@@ -85,17 +86,11 @@ app.use(
 
 app.use(
   express.static(root, {
-    maxAge: "356d",
+    // files of this repository change while working on them: the browser asks every time (ETag -> 304)
+    maxAge: 0,
     index: false,
   }),
 );
-
-app.get("/vite-project/dist*", (req, res, next) => {
-  if (path.extname(req.path)) {
-    return next();
-  }
-  res.sendFile(path.resolve(root, "vite-project/dist/index.html"));
-});
 
 app.use(
   "/public",
@@ -107,11 +102,6 @@ app.use(
 );
 
 app.listen(port, host, () => {
-  console.log(
-    `\n 🌎  Server is running\n` +
-      `    <composite-monaco-diff> (scripts)  http://${host}:${port}/web-component/web-component/from-scripts/index.html\n` +
-      `    <composite-monaco-diff> (JS API)   http://${host}:${port}/web-component/web-component/from-js/index.html\n` +
-      `    MonacoDiffManager        http://${host}:${port}/web-component/manager/index.html\n` +
-      `    Dashboard (all demos)    http://${host}:${port}/vite-project/dist/\n`,
-  );
+  // one link: the dashboard (index.html in the root of the repository) leads to every demo, in both flavours
+  console.log(`\n 🌎  Server is running\n    Dashboard (all demos)    http://${host}:${port}/index.html\n`);
 });

@@ -3,105 +3,105 @@
   <head>
     <meta charset="UTF-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-    <title>Document</title>
-    <link rel="stylesheet" href="floating-label-pattern.css" />
-    <link rel="preconnect" href="https://rsms.me/" />
-    <link rel="stylesheet" href="https://rsms.me/inter/inter.css" />
-    <style>
-      .g-inter {
-        font-family: Inter, sans-serif;
-        font-feature-settings:
-          "liga" 1,
-          "calt" 1,
-          /* fix for Chrome */ "zero",
-          "ss01";
-      }
-      body {
-        padding: 10px 30px;
-      }
-
-      :root {
-        font-family: "Inter", sans-serif;
-      }
-      @supports (font-variation-settings: normal) {
-        :root {
-          font-family: "Inter var", sans-serif;
-          font-feature-settings:
-            "liga" 1,
-            "calt" 1,
-            /* fix for Chrome */ "zero",
-            "ss01";
-        }
-      }
-    </style>
-  </head>
-  <body>
-    <h2>Main repo</h2>
-    <ul>
-      <li>
-        <a href="https://stopsopa.github.io/monaco-editor-webcomponent-sandbox/list.html" class="gcp-css"
-          >Sandbox Github repository WARNING: SIMPLEST REACT USE EXAMPLE IS HERE</a
-        >
-      </li>
-      <li>
-        <a href="docs/api.html" class="gcp-css">API Reference</a>
-      </li>
-      <li>
-        <a href="https://www.npmjs.com/package/composite-monaco-diff" class="gcp-css">NPM</a>
-      </li>
-      <!-- <li><a href="" class="gcp-css"></a></li>
-      <li><a href="" class="gcp-css"></a></li>
-      <li><a href="" class="gcp-css"></a></li>
-      <li><a href="" class="gcp-css"></a></li> -->
-    </ul>
-    <hr />
-
-    <ul>
-      <li>
-        <a href="web-component/urlchange/index.html" class="gcp-css">web-component/urlchange/index.html</a>
-      </li>
-      <li>
-        <a href="web-component/manager/index.html" class="gcp-css">web-component/manager/index.html</a>
-      </li>
-
-      <li>
-        <a href="web-component/web-component/from-js/index.html" class="gcp-css"
-          >web-component/web-component/from-js/index.html</a
-        >
-      </li>
-      <li>
-        <a href="web-component/web-component/from-scripts/index.html" class="gcp-css"
-          >web-component/web-component/from-scripts/index.html</a
-        >
-      </li>
-
-      <li>
-        <a href="web-component/web-component/merge/index.html" class="gcp-css"
-          >web-component/web-component/merge/index.html - selective merge: accept / reject changes</a
-        >
-      </li>
-
-      <li>
-        <a href="web-component/web-component/resolve/index.html" class="gcp-css"
-          >web-component/web-component/resolve/index.html - resolve mode: arrows on both sides + manual editing</a
-        >
-      </li>
-
-      <li>
-        <a href="vite-project/dist/" class="gcp-css">React wrappers demos</a>
-      </li>
-      <li>
-        <a href="docs/api.html#examples" class="gcp-css">... more examples</a>
-      </li>
-    </ul>
-
+    <title>composite-monaco-diff - demos</title>
+    <link rel="stylesheet" href="./gcp-css.css" />
+    <link rel="stylesheet" href="./demo/tabs/vanilla-tabs.css" />
+    <link rel="stylesheet" href="./demo/demo.css" />
     <script
       src="https://cdn.jsdelivr.net/gh/MarketingPipeline/GitHub-Ribbon-Web-Component/dist/github-ribbon-wc.min.js"
       defer
     ></script>
-
+  </head>
+  <body>
+    <!--
+      Dashboard: the only entry point to the demos. The table is filled by demo/home.js (demo/home.ts compiled)
+      from the registry demo/demos.ts - to add a demo see the comment at the top of that file.
+    -->
     <github-ribbon link="https://github.com/stopsopa/monaco-editor-webcomponent" type="right" color="#679d2c"
       >Fork me on GitHub</github-ribbon
     >
+    <div class="home">
+      <div class="gcp-css">
+        <h1>composite-monaco-diff</h1>
+        <p>
+          The diff editor of
+          <a href="https://microsoft.github.io/monaco-editor/" target="_blank">Monaco</a> as a web component,
+          <code>&lt;composite-monaco-diff&gt;</code>, and as a React component, <code>&lt;MonacoDiff&gt;</code>. Monaco
+          is downloaded by the component itself: one script tag (or one import) and it works.
+        </p>
+        <p>
+          Every demo exists in two flavours which do exactly the same thing: plain HTML / JavaScript (native ES modules,
+          no bundler) and React. Each page has a link to the same demo in the other flavour, and the code shown on a
+          page is the code which runs on it. Read them in order: each one adds one thing to the previous one.
+        </p>
+      </div>
+
+      <!-- tabs: https://github.com/stopsopa/tabs - the open tab is kept in the url (?t=1) by demo/home.ts -->
+      <div data-vanilla-tabs id="tabs">
+        <div data-buttons>
+          <span data-testid="tab-demos">Demos</span>
+          <span data-testid="tab-skills">Skills</span>
+          <span data-testid="tab-more">More</span>
+        </div>
+        <div data-tabs>
+          <div class="gcp-css">
+            <!-- rows: demo/home.ts -->
+            <table id="demos">
+              <thead>
+                <tr>
+                  <th>Demo</th>
+                  <th data-tech="react"></th>
+                  <th data-tech="vanilla"></th>
+                </tr>
+              </thead>
+              <tbody></tbody>
+            </table>
+          </div>
+          <div>
+            <p class="lead">
+              The component is also delivered as skills for AI agents: a <code>SKILL.md</code> which teaches the agent
+              to use it. Install the one for your flavour (or both, the last command), then ask the agent for a diff
+              view.
+            </p>
+            <!-- demo/home.ts: adds -g at the end of every install command below, kept in the url (?g=1) -->
+            <div class="gcp-css">
+              <div class="checkbox-wrapper">
+                <input type="checkbox" id="skill-global" data-testid="skill-global" />
+                <label for="skill-global">Install globally (-g)</label>
+                <div class="helper-text">Adds -g at the end of every npx skills add command below.</div>
+              </div>
+            </div>
+            <!-- filled by demo/home.ts: per skill its name + copy, install command + copy, links to GitHub; then the command installing both -->
+            <div id="skills"></div>
+            <p class="lead">
+              The command installs for the current project (run it in the root of that project). With
+              <code>-g</code> (the checkbox above) it installs globally, for all projects of the current user.
+              <code>-a claude-code universal</code>: agents to install for, <code>-y</code>: no questions.
+            </p>
+          </div>
+          <div class="gcp-css">
+            <ul class="links">
+              <li><a href="./docs/api.html">API reference</a> - every attribute, property, method and event</li>
+              <li>
+                <a href="https://www.npmjs.com/package/composite-monaco-diff" target="_blank">npm package</a>
+                - <code>npm install composite-monaco-diff</code>
+              </li>
+              <li>
+                <a href="https://github.com/stopsopa/monaco-editor-webcomponent" target="_blank">Repository</a>
+              </li>
+              <li>
+                <a href="https://stopsopa.github.io/monaco-editor-webcomponent-sandbox/list.html" target="_blank"
+                  >Sandbox</a
+                >
+                - the package installed from npm in separate projects
+              </li>
+            </ul>
+          </div>
+        </div>
+      </div>
+    </div>
+    <!-- one tooltip for all copy buttons of the "Skills" tab, placed above the pressed one by demo/home.ts -->
+    <span id="copied" popover="manual" class="tooltip" role="status" data-testid="copied">copied</span>
+    <script type="module" src="./demo/home.js"></script>
   </body>
 </html>

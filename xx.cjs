@@ -212,20 +212,20 @@ cat <<EEE
   ENVFILE=.env.playwright /bin/bash pw.sh --target docker
 
 # for continuously running server use  
-  /bin/bash playwright.sh -- --debug -- vite-project/src/App.e2e.js
+  /bin/bash playwright.sh -- --debug -- demo/demos.e2e.ts
 
   npx playwright show-report
 
   ./node_modules/.bin/playwright test --headed --forbid-only --project=chromium --workers=1 
 
-  /bin/bash playwright.sh vite-project/src/App.e2e.ts
-  /bin/bash playwright.sh -- vite-project/src/App.e2e.ts
-  /bin/bash playwright.sh -- --debug -- vite-project/src/App.e2e.ts
+  /bin/bash playwright.sh demo/demos.e2e.ts
+  /bin/bash playwright.sh -- demo/demos.e2e.ts
+  /bin/bash playwright.sh -- --debug -- demo/demos.e2e.ts
 
-  ./node_modules/.bin/playwright codegen http://0.0.0.0:5699/vite-project/dist/
+  ./node_modules/.bin/playwright codegen http://0.0.0.0:5699/index.html
 
-  /bin/bash playwright.sh -- vite-project/src/App.e2e.ts -g "build list"
-  /bin/bash playwright.sh -- --debug -g "build list" -- vite-project/src/App.e2e.ts
+  /bin/bash playwright.sh -- demo/demos.e2e.ts -g "dashboard"
+  /bin/bash playwright.sh -- --debug -g "dashboard" -- demo/demos.e2e.ts
 
 EEE
       `,

@@ -922,8 +922,11 @@ export class MonacoDiffManager {
    */
   constructor(container: HTMLElement, options: MonacoDiffManagerOptions = {}) {
     this._container = container;
-    container.style.height = "100%";
-    container.style.width = "100%";
+    // A container with no size of its own fills its parent. A size the caller gave it in its style attribute
+    // (<div style="height: 300px">) stays: overwritten with 100% of a parent which has no height it would
+    // collapse to a few pixels.
+    if (!container.style.height) container.style.height = "100%";
+    if (!container.style.width) container.style.width = "100%";
 
     this._sharedLanguage = options.language || undefined;
     this._theme = options.editorOptions?.theme;
@@ -964,6 +967,9 @@ export class MonacoDiffManager {
       automaticLayout: false,
       scrollbar: {
         vertical: "auto",
+        // a wheel which the editor cannot use (nothing to scroll, or already at the top / bottom) scrolls the
+        // page: by default Monaco swallows every wheel event over it, so the page stops under the cursor
+        alwaysConsumeMouseWheel: false,
       },
       scrollBeyondLastLine: false,
       originalEditable: false,

@@ -1,0 +1,52 @@
+<!-- "resolve" = both sides editable + an arrow per difference on each side. Nothing else is needed. -->
+<div style="height: 380px">
+  <composite-monaco-diff id="diff" resolve language="javascript">
+    <script type="text/original">
+      const config = {
+        name: "demo",
+        version: "1.0.0",
+        port: 8080,
+      };
+
+      function start(server) {
+        console.log("starting");
+        server.listen(config.port);
+      }
+
+      function stop(server) {
+        server.close();
+        console.log("stopped");
+      }
+
+      export { start, stop };
+    </script>
+    <script type="text/modified">
+      const config = {
+        name: "demo",
+        version: "1.1.0",
+        port: 8080,
+      };
+
+      function start(server) {
+        console.log("starting");
+        server.listen(config.port);
+        console.log("listening on " + config.port);
+      }
+
+      function stop(server) {
+        server.close();
+      }
+
+      export { start, stop };
+    </script>
+  </composite-monaco-diff>
+</div>
+
+<p>
+  <button type="button" id="keep-left">Keep everything from the left</button>
+  <button type="button" id="keep-right">Keep everything from the right</button>
+  <button type="button" id="start-over" class="secondary">Start over</button>
+  <strong id="status"></strong>
+</p>
+
+<pre id="outcome"></pre>

@@ -9,7 +9,10 @@
     // ../web-component/*.ts is compiled as part of this project too; "react" imported from there
     // has to resolve to this project's copy (the repository root has no react installed)
     "paths": {
-      "react": ["./node_modules/@types/react"]
+      "react": ["./node_modules/@types/react"],
+      // the examples import the package the way a project does and get the sources of this repository
+      // (the same alias for the bundler: vite.config.ts)
+      "composite-monaco-diff/*": ["../web-component/*"]
     },
 
     /* Bundler mode */
