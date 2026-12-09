@@ -26,10 +26,10 @@ jobs:
 
       - name: Setup Node.js
         uses: actions/setup-node@v6
-        registry-url: 'https://registry.npmjs.org'
-        package-manager-cache: false
         with:
           node-version: ${{ steps.node-version.outputs.version }}
+          registry-url: 'https://registry.npmjs.org'
+          package-manager-cache: false
 
       # https://docs.github.com/en/webhooks-and-events/webhooks/webhook-events-and-payloads#push
       # https://docs.github.com/en/actions/learn-github-actions/contexts
@@ -178,10 +178,10 @@ jobs:
 
       - name: Setup Node.js
         uses: actions/setup-node@v6
-        registry-url: 'https://registry.npmjs.org'
-        package-manager-cache: false
         with:
           node-version: ${{ steps.node-version.outputs.version }}
+          registry-url: 'https://registry.npmjs.org'
+          package-manager-cache: false
 
       - name: Install semantic-release
         # it has to be done here beacause otherwise it will crash for node@15 with error>>> error semantic-release@19.0.5: The engine "node" is incompatible with this module. Expected version ">=16 || ^14.17". Got "15.14.0"
