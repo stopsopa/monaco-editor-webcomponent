@@ -1,3 +1,23 @@
+# Agent skills
+
+Skills that teach an AI coding agent how to use this component. Install the one that matches your project:
+
+```bash
+# plain HTML / JavaScript - <composite-monaco-diff>
+npx skills add stopsopa/monaco-editor-webcomponent -s monaco-wc-vanilla -a claude-code universal -y
+
+# React - <MonacoDiff>
+npx skills add stopsopa/monaco-editor-webcomponent -s monaco-wc-react -a claude-code universal -y
+
+# both
+npx skills add stopsopa/monaco-editor-webcomponent -a claude-code universal --all -y
+
+# both, globally (user level, available in every project)
+npx skills add stopsopa/monaco-editor-webcomponent -a claude-code universal --all -y -g
+```
+
+Sources: [skills/monaco-wc-vanilla/SKILL.md](skills/monaco-wc-vanilla/SKILL.md), [skills/monaco-wc-react/SKILL.md](skills/monaco-wc-react/SKILL.md).
+
 [![TypeScript](https://img.shields.io/badge/TypeScript-Ready-3178C6?logo=typescript&logoColor=white)](https://www.npmjs.com/package/composite-monaco-diff)
 
 Web Component and React wrappers on top of [Monaco Editor](https://microsoft.github.io/monaco-editor/#:~:text=cellSize%3A%C2%A0number%3B-,Diff%20Editor,-Side%20by%20side)
