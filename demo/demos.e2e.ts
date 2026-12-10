@@ -183,9 +183,20 @@ for (const flavour of ["vanilla", "react"] as Flavour[]) {
         await page.getByTestId("other-flavour").click();
 
         await expect(page).toHaveURL(`${url(slug)}?t=1`);
+        await expect(page.getByTestId("code")).toBeVisible();
+
+        // every page on the way back is awaited: leaving a page which still loads aborts its requests,
+        // and an aborted fetch of the native JS page is reported as the page error "Failed to fetch"
+        await page.goBack();
+
+        await expect(page).toHaveURL(`${other.url(slug)}?t=1`);
+        await expect(page.getByTestId("code")).toBeVisible();
 
         await page.goBack();
-        await page.goBack();
+
+        await expect(page).toHaveURL(`${url(slug)}?t=1`);
+        await expect(page.getByTestId("code")).toBeVisible();
+
         await page.goBack();
 
         await expect(page).toHaveURL(url(slug));
