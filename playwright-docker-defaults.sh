@@ -31,7 +31,9 @@ ${NODE_API_PORT_DEFAULT} $S
 ${PLAYWRIGHT_TEST_MATCH_DEFAULT} $S
 --env CI=true $S
                                              $S
--v "\$(pwd)/composition:/code/composition"   $S
+-v "\$(pwd)/web-component:/code/web-component" $S
+-v "\$(pwd)/demo:/code/demo" $S
+-v "\$(pwd)/docs:/code/docs" $S
 -v "\$(pwd)/vite-project:/code/vite-project" $S
 -v "\$(pwd)/dist:/code/dist" $S
 -v "\$(pwd)/test:/code/test" $S
