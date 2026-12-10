@@ -1,6 +1,6 @@
 ---
 name: monaco-wc-vanilla
-description: Show a side-by-side diff of two texts, or let the user resolve the differences between them (arrows on both sides + typing), in plain HTML / JavaScript with the <composite-monaco-diff> web component (npm package composite-monaco-diff, Monaco diff editor loaded from a CDN, no build step needed). Use when a page without React needs a diff / compare / merge-resolution view, or when existing <composite-monaco-diff> elements must be created, sized, read or updated. For React use the monaco-wc-react skill.
+description: composite-monaco-diff (Monaco diff editor) in plain HTML / JS / TS.
 license: GPL-2.0-only
 metadata:
   author: stopsopa

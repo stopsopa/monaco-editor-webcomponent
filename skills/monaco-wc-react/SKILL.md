@@ -1,6 +1,6 @@
 ---
 name: monaco-wc-react
-description: Show a side-by-side diff of two texts, or let the user resolve the differences between them (arrows on both sides + typing), in React with the <MonacoDiff> component (npm package composite-monaco-diff, import from composite-monaco-diff/react, Monaco diff editor loaded from a CDN). Use when a React app needs a diff / compare / merge-resolution view, or when existing <MonacoDiff> usages must be changed. For plain HTML / JavaScript use the monaco-wc-vanilla skill.
+description: composite-monaco-diff (Monaco diff editor) in React.
 license: GPL-2.0-only
 metadata:
   author: stopsopa
