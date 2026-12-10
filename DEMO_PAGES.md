@@ -80,19 +80,19 @@ The example knows nothing about the url. The shell keeps every knob in the url u
 
 ## 3. The demos
 
-| #   | slug         | Title                            | Knobs (url key)                       | What it shows                                                                     |
-| --- | ------------ | -------------------------------- | ------------------------------------- | --------------------------------------------------------------------------------- |
-| 1   | `basic`      | Show a diff                      | -                                     | two texts, read-only; `<script type="text/original\|modified">` / two props       |
-| 2   | `texts`      | Texts from JavaScript            | `sample` (`s`)                        | `el.original` / `el.modified` / `language` replaced at any time                   |
-| 3   | `options`    | Language and theme               | `language` (`l`), `theme` (`th`)      | the two attributes / props changed while the editor runs                          |
-| 4   | `size`       | Size: the parent decides         | `width` (`w`), `height` (`h`)         | only the parent is resized, the editor follows                                    |
-| 5   | `editable`   | Editable: the change event       | `editable` (`e`)                      | typing in the right side, `change` / `onChange`, counter + current text           |
-| 6   | `resolve`    | Resolve mode                     | -                                     | `resolve`, status, outcome, buttons pressing the arrows (`takeOriginal/Modified`) |
-| 7   | `merge`      | Selective merge                  | -                                     | accept / reject / own text per change, bulk buttons, `result`                     |
-| 8   | `monaco-api` | The whole Monaco API             | `inline` (`in`)                       | `whenReady()`: an option, `goToDiff()`, a cursor event of Monaco                  |
-| 9   | `url-state`  | Many editors, state in the url   | - (the example writes the url itself) | editors added / removed, language and typed text of each in the url               |
-| 10  | `manager`    | Without the custom element       | `language` (`l`)                      | `MonacoDiffManager` in a plain div, `setLanguage()`, `destroy()`                  |
-| 11  | `script-tag` | A closing script tag in the text | -                                     | `data-lt` + `&lt;/script>` in the markup, `</script>` through the properties      |
+| #   | slug         | Title                                     | Knobs (url key)                       | What it shows                                                                     |
+| --- | ------------ | ----------------------------------------- | ------------------------------------- | --------------------------------------------------------------------------------- |
+| 1   | `basic`      | Show a diff                               | -                                     | two texts, read-only; `<script type="text/original\|modified">` / two props       |
+| 2   | `texts`      | Texts from JavaScript                     | `sample` (`s`)                        | `el.original` / `el.modified` / `language` replaced at any time                   |
+| 3   | `options`    | Language and theme                        | `language` (`l`), `theme` (`th`)      | the two attributes / props changed while the editor runs                          |
+| 4   | `size`       | Size: the parent decides                  | `width` (`w`), `height` (`h`)         | only the parent is resized, the editor follows                                    |
+| 5   | `editable`   | Editable: the change event                | `editable` (`e`)                      | typing in the right side, `change` / `onChange`, counter + current text           |
+| 6   | `resolve`    | Resolve mode                              | -                                     | `resolve`, status, outcome, buttons pressing the arrows (`takeOriginal/Modified`) |
+| 7   | `merge`      | Selective merge                           | -                                     | accept / reject / own text per change, bulk buttons, `result`                     |
+| 8   | `monaco-api` | The whole Monaco API                      | `inline` (`in`)                       | `whenReady()`: an option, `goToDiff()`, a cursor event of Monaco                  |
+| 9   | `url-state`  | Many editors, state in the url            | - (the example writes the url itself) | editors added / removed, language and typed text of each in the url               |
+| 10  | `manager`    | Without the custom element                | `language` (`l`)                      | `MonacoDiffManager` in a plain div, `setLanguage()`, `destroy()`                  |
+| 11  | `script-tag` | A closing script tag in the text: data-lt | -                                     | `data-lt` + `&lt;/script>` in the markup, `</script>` through the properties      |
 
 Demo 9 is the only example which uses queryParams itself, because the url is its subject:
 `i=1,2` (which editors exist, default `[1]`), `l-N` (language of editor N), `m-N` (text of editor N, compressed

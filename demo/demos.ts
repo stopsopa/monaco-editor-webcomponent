@@ -209,7 +209,7 @@ export const demos: Demo[] = [
   },
   {
     slug: "script-tag",
-    title: "A closing script tag in the text",
+    title: "A closing script tag in the text: data-lt",
     summary: "What the texts in the markup cannot contain, and the two ways to show such a text.",
     intro: `<p>In the native flavour the texts can be in the markup, in two <code>&lt;script&gt;</code> children.
       Such a text cannot contain <code>&lt;/script&gt;</code>: the browser ends the script there. Two ways
