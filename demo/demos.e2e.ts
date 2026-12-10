@@ -21,6 +21,7 @@ const SLUGS = [
   "monaco-api",
   "url-state",
   "manager",
+  "script-tag",
 ];
 
 const FLAVOURS = {
@@ -239,6 +240,27 @@ for (const flavour of ["vanilla", "react"] as Flavour[]) {
       expect(state.modified).toContain("port: 8080,");
       expect(state.readOnly).toBe(true);
       expect(state.editors).toBe(1);
+    });
+
+    test("script-tag: the texts have the closing tag of a script", async ({ page }) => {
+      const errors = collectPageErrors(page);
+
+      await page.goto(url("script-tag"));
+
+      const original = "<p>one</p>\n<script>console.log(1);</script>";
+      const modified = "<p>two</p>\n<script>console.log(2);</script>";
+
+      // native JS: the 1st editor has its texts in the markup (data-lt + &lt;), the 2nd from the properties
+      for (let index = 0; index < (flavour === "vanilla" ? 2 : 1); index += 1) {
+        const state = await getDiffState(page, index);
+
+        expect(state.original).toBe(original);
+        expect(state.modified).toBe(modified);
+      }
+
+      await expect(page.locator("#output")).toContainText(modified);
+
+      expect(errors).toEqual([]);
     });
 
     test("texts: another sample replaces the texts and the language, and is kept in the url", async ({ page }) => {

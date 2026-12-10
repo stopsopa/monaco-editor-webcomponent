@@ -1,0 +1,24 @@
+<!--
+  1. Texts in the markup. A text cannot contain the closing tag of a script: the parser of the browser ends
+     the <script> element there. With data-lt it is written as "&lt;/script>": every "&lt;" of that script
+     is "<" in the editor. Without data-lt nothing is decoded.
+-->
+<div style="height: 160px">
+  <composite-monaco-diff id="markup" language="html">
+    <script type="text/original" data-lt>
+      <p>one</p>
+      &lt;script>console.log(1);&lt;/script>
+    </script>
+    <script type="text/modified" data-lt>
+      <p>two</p>
+      &lt;script>console.log(2);&lt;/script>
+    </script>
+  </composite-monaco-diff>
+</div>
+
+<!-- 2. Texts from JavaScript: any text -->
+<div style="height: 160px; margin-top: 16px">
+  <composite-monaco-diff id="properties" language="html"></composite-monaco-diff>
+</div>
+
+<pre id="output"></pre>

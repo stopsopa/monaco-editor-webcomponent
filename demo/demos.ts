@@ -207,4 +207,17 @@ export const demos: Demo[] = [
     element: false,
     styled: false,
   },
+  {
+    slug: "script-tag",
+    title: "A closing script tag in the text",
+    summary: "What the texts in the markup cannot contain, and the two ways to show such a text.",
+    intro: `<p>In the native flavour the texts can be in the markup, in two <code>&lt;script&gt;</code> children.
+      Such a text cannot contain <code>&lt;/script&gt;</code>: the browser ends the script there. Two ways
+      out:</p>
+      <p><code>data-lt</code> on the script: write <code>&amp;lt;/script&gt;</code>, every
+      <code>&amp;lt;</code> of that script is shown as <code>&lt;</code> (without the attribute nothing is
+      decoded). Or set the text from JavaScript, with the properties <code>original</code> /
+      <code>modified</code>.</p>
+      <p>React has no such limit: props are strings.</p>`,
+  },
 ];

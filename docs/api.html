@@ -326,7 +326,8 @@
                   <code>el.modified</code>
                   <div class="description">
                     The scripts stay in the DOM. Other <code>&lt;script&gt;</code> children are ignored. The text cannot
-                    contain <code>&lt;/script&gt;</code> - use the properties for such content.
+                    contain <code>&lt;/script&gt;</code>: use the properties for such content, or
+                    <code>data-lt</code> on the script (below).
                   </div>
                 </td>
                 <td>
@@ -347,6 +348,21 @@
                     HTML can be indented freely), then every non-empty line is indented by this many spaces. Must be a
                     non-negative integer. The line break after the opening tag and the whitespace before the closing tag
                     are not part of the content.
+                  </div>
+                </td>
+                <td>-</td>
+              </tr>
+
+              <!-- 5a. data-lt -->
+              <tr>
+                <td>-</td>
+                <td>
+                  Attribute of the scripts:<br />
+                  <code>&lt;script ... data-lt&gt;</code>
+                  <div class="description">
+                    Optional, off by default. Every <code>&amp;lt;</code> of that script is <code>&lt;</code> in the
+                    editor, so the closing tag of a script can be in the text: write <code>&amp;lt;/script&gt;</code>.
+                    Only this one entity is decoded. Without the attribute nothing is decoded.
                   </div>
                 </td>
                 <td>-</td>

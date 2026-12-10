@@ -53,16 +53,16 @@ Generated, not in git: `demo/demos.js`, `demo/home.js`, `demo/techIcons.js`, `de
 
 One array, `demos`, is the single source for the dashboard and for both shells. An entry:
 
-| Field     | Meaning                                                                                            |
-| --------- | -------------------------------------------------------------------------------------------------- |
-| `slug`    | name of the files of the demo                                                                      |
-| `title`   | shown in the dashboard and in the header of the page, with the number of the demo                  |
-| `summary` | one sentence under the title in the dashboard                                                      |
-| `intro`   | html above the example (inside `<alert-box>`), the same in both flavours                           |
-| `knobs`   | controls above the example (see below)                                                             |
-| `script`  | `false`: the native JS example has no `.js` file (only demo 1)                                     |
-| `element` | `false`: the example does not use `<composite-monaco-diff>` (demo 10)                              |
-| `styled`  | `false`: the example is not inside a `gcp-css` area (demo 10: Monaco is in the light DOM there)    |
+| Field     | Meaning                                                                                         |
+| --------- | ----------------------------------------------------------------------------------------------- |
+| `slug`    | name of the files of the demo                                                                   |
+| `title`   | shown in the dashboard and in the header of the page, with the number of the demo               |
+| `summary` | one sentence under the title in the dashboard                                                   |
+| `intro`   | html above the example (inside `<alert-box>`), the same in both flavours                        |
+| `knobs`   | controls above the example (see below)                                                          |
+| `script`  | `false`: the native JS example has no `.js` file (only demo 1)                                  |
+| `element` | `false`: the example does not use `<composite-monaco-diff>` (demo 10)                           |
+| `styled`  | `false`: the example is not inside a `gcp-css` area (demo 10: Monaco is in the light DOM there) |
 
 The order of the array is the order of the dashboard and of the previous / next links.
 
@@ -71,27 +71,28 @@ The order of the array is the order of the dashboard and of the previous / next 
 A knob is a control rendered **by the shell** above the example, the same in both flavours: `select`, `range`
 or `checkbox`, with a `name`, a url `key`, a `label` and a `default`.
 
-|           | How the example gets the value                                                            |
-| --------- | ----------------------------------------------------------------------------------------- |
-| native JS | the control is an element with `id = name`: `document.getElementById("language").value`   |
-| React     | a prop of the example with that name: `function Options({ language, theme })`             |
+|           | How the example gets the value                                                          |
+| --------- | --------------------------------------------------------------------------------------- |
+| native JS | the control is an element with `id = name`: `document.getElementById("language").value` |
+| React     | a prop of the example with that name: `function Options({ language, theme })`           |
 
 The example knows nothing about the url. The shell keeps every knob in the url under its `key`.
 
 ## 3. The demos
 
-| #   | slug         | Title                          | Knobs (url key)                        | What it shows                                                                      |
-| --- | ------------ | ------------------------------ | -------------------------------------- | ---------------------------------------------------------------------------------- |
-| 1   | `basic`      | Show a diff                    | -                                      | two texts, read-only; `<script type="text/original\|modified">` / two props        |
-| 2   | `texts`      | Texts from JavaScript          | `sample` (`s`)                         | `el.original` / `el.modified` / `language` replaced at any time                    |
-| 3   | `options`    | Language and theme             | `language` (`l`), `theme` (`th`)       | the two attributes / props changed while the editor runs                           |
-| 4   | `size`       | Size: the parent decides       | `width` (`w`), `height` (`h`)          | only the parent is resized, the editor follows                                     |
-| 5   | `editable`   | Editable: the change event     | `editable` (`e`)                       | typing in the right side, `change` / `onChange`, counter + current text            |
-| 6   | `resolve`    | Resolve mode                   | -                                      | `resolve`, status, outcome, buttons pressing the arrows (`takeOriginal/Modified`)  |
-| 7   | `merge`      | Selective merge                | -                                      | accept / reject / own text per change, bulk buttons, `result`                      |
-| 8   | `monaco-api` | The whole Monaco API           | `inline` (`in`)                        | `whenReady()`: an option, `goToDiff()`, a cursor event of Monaco                   |
-| 9   | `url-state`  | Many editors, state in the url | - (the example writes the url itself)  | editors added / removed, language and typed text of each in the url                |
-| 10  | `manager`    | Without the custom element     | `language` (`l`)                       | `MonacoDiffManager` in a plain div, `setLanguage()`, `destroy()`                   |
+| #   | slug         | Title                            | Knobs (url key)                       | What it shows                                                                     |
+| --- | ------------ | -------------------------------- | ------------------------------------- | --------------------------------------------------------------------------------- |
+| 1   | `basic`      | Show a diff                      | -                                     | two texts, read-only; `<script type="text/original\|modified">` / two props       |
+| 2   | `texts`      | Texts from JavaScript            | `sample` (`s`)                        | `el.original` / `el.modified` / `language` replaced at any time                   |
+| 3   | `options`    | Language and theme               | `language` (`l`), `theme` (`th`)      | the two attributes / props changed while the editor runs                          |
+| 4   | `size`       | Size: the parent decides         | `width` (`w`), `height` (`h`)         | only the parent is resized, the editor follows                                    |
+| 5   | `editable`   | Editable: the change event       | `editable` (`e`)                      | typing in the right side, `change` / `onChange`, counter + current text           |
+| 6   | `resolve`    | Resolve mode                     | -                                     | `resolve`, status, outcome, buttons pressing the arrows (`takeOriginal/Modified`) |
+| 7   | `merge`      | Selective merge                  | -                                     | accept / reject / own text per change, bulk buttons, `result`                     |
+| 8   | `monaco-api` | The whole Monaco API             | `inline` (`in`)                       | `whenReady()`: an option, `goToDiff()`, a cursor event of Monaco                  |
+| 9   | `url-state`  | Many editors, state in the url   | - (the example writes the url itself) | editors added / removed, language and typed text of each in the url               |
+| 10  | `manager`    | Without the custom element       | `language` (`l`)                      | `MonacoDiffManager` in a plain div, `setLanguage()`, `destroy()`                  |
+| 11  | `script-tag` | A closing script tag in the text | -                                     | `data-lt` + `&lt;/script>` in the markup, `</script>` through the properties      |
 
 Demo 9 is the only example which uses queryParams itself, because the url is its subject:
 `i=1,2` (which editors exist, default `[1]`), `l-N` (language of editor N), `m-N` (text of editor N, compressed
@@ -202,13 +203,13 @@ One default-exported component, self-contained (its texts are in the file), with
 
 The header of every demo page, the same in both flavours:
 
-| Link                                        | Target                                                                         |
-| ------------------------------------------- | ------------------------------------------------------------------------------ |
-| reset                                       | the same page without its query string: every state back to its default        |
-| up ..                                       | the dashboard                                                                  |
-| the same in React / the same in native JS   | the same demo in the other flavour **with the current query string**           |
-| source                                      | the file of the example on GitHub                                              |
-| previous / next                             | the neighbouring demos of the registry, in the same flavour                    |
+| Link                                      | Target                                                                  |
+| ----------------------------------------- | ----------------------------------------------------------------------- |
+| reset                                     | the same page without its query string: every state back to its default |
+| up ..                                     | the dashboard                                                           |
+| the same in React / the same in native JS | the same demo in the other flavour **with the current query string**    |
+| source                                    | the file of the example on GitHub                                       |
+| previous / next                           | the neighbouring demos of the registry, in the same flavour             |
 
 Paths between the flavours: native JS -> `../../vite-project/dist/react/<slug>.html`, React ->
 `../../../demo/vanilla/<slug>.html`. Both shells use the same url configs (`demo/urlState.ts`) and both flavours
@@ -216,17 +217,17 @@ of demo 9 use the same keys, which is why the other page opens in the same state
 
 ## 8. State in the url (queryParams)
 
-| Key             | Where                  | Meaning                                                             |
-| --------------- | ---------------------- | ------------------------------------------------------------------- |
-| `t`             | dashboard, demo pages  | open tab (`history: "push"`); demo pages: `1` = Code                |
-| `g`             | dashboard              | skills: install globally, `1` = on                                  |
-| `s`             | demo 2                 | sample: `config` (default), `sum`, `json`                           |
-| `l`             | demos 3, 10            | language                                                            |
-| `th`            | demo 3                 | theme                                                               |
-| `w`, `h`        | demo 4                 | width in %, height in px (`fastChanging`: sliders)                  |
-| `e`             | demo 5                 | editable: `0` = off (default on)                                    |
-| `in`            | demo 8                 | inline view: `1` = on                                               |
-| `i`, `l-N`, `m-N` | demo 9               | editors, language and compressed text of editor N                   |
+| Key               | Where                 | Meaning                                              |
+| ----------------- | --------------------- | ---------------------------------------------------- |
+| `t`               | dashboard, demo pages | open tab (`history: "push"`); demo pages: `1` = Code |
+| `g`               | dashboard             | skills: install globally, `1` = on                   |
+| `s`               | demo 2                | sample: `config` (default), `sum`, `json`            |
+| `l`               | demos 3, 10           | language                                             |
+| `th`              | demo 3                | theme                                                |
+| `w`, `h`          | demo 4                | width in %, height in px (`fastChanging`: sliders)   |
+| `e`               | demo 5                | editable: `0` = off (default on)                     |
+| `in`              | demo 8                | inline view: `1` = on                                |
+| `i`, `l-N`, `m-N` | demo 9                | editors, language and compressed text of editor N    |
 
 Rules which come from the library: a value equal to its default is not in the url; every `decode` validates (the
 url is user input) and falls back to the default; keys are written in the order of the config.

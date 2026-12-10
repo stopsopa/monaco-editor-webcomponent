@@ -57,8 +57,10 @@ Can be changed at any time with `setAttribute` / `removeAttribute`.
 | `<script type="text/modified">` | none    | Right text.                                                                                 |
 | `lang` on a script              | none    | Language of that side only. Wins over `language`.                                           |
 | `data-offset="N"` on a script   | `0`     | Spaces put in front of every line after the indentation was removed.                        |
+| `data-lt` on a script           | off     | Every `&lt;` of that script is `<`. Only this entity.                                       |
 
-The text cannot contain `</script>` - set such a text through the properties.
+The text cannot contain `</script>`: put `data-lt` on the script and write `&lt;/script>`, or set the text through
+the properties. Without `data-lt` nothing is decoded: `&lt;/script>` is shown as `&lt;/script>`.
 
 ### Properties
 

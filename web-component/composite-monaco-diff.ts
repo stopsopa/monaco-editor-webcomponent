@@ -57,7 +57,8 @@
  *     element is attached again, like a native form control keeps its value while detached.
  *   - `data-offset` on the scripts is optional (default 0): spaces added in front of every line after the
  *     common indentation was removed.
- *   - The content of the scripts cannot contain the text `</script>` - use the properties for that.
+ *   - The content of the scripts cannot contain the text `</script>`: use the properties for that, or put
+ *     `data-lt` on the script and write `&lt;/script>` (with `data-lt` every `&lt;` of that script is `<`).
  *
  * @example HTML
  * ```html

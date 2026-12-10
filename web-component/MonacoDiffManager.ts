@@ -462,6 +462,17 @@ export function normalizeDeclarativeText(text: string, offset: number): string {
 }
 
 /**
+ * `data-lt` on a `<script type="text/original|text/modified">`: every `&lt;` of its text is `<`.
+ *
+ * The text of a script cannot contain `</script>` (the parser of the browser ends the element there), and
+ * nothing inside a script is decoded by the browser. With `data-lt` the tag is written as `&lt;/script>`.
+ * Only this one entity is decoded, so with `data-lt` a text cannot contain a literal `&lt;`.
+ */
+export function decodeLt(text: string, attribute: string | null): string {
+  return attribute === null ? text : text.replaceAll("&lt;", "<");
+}
+
+/**
  * Reads the “before” and “after” code from `<script>` tags inside the element (HTML-first setup).
  * Returns nothing if there are no such scripts; throws if the markup is incomplete or wrong.
  *
@@ -508,8 +519,14 @@ export function readDeclarativeDiffScripts(host: HTMLElement): DeclarativeDiffCo
   const modifiedOffset = readOffset(modifiedScript.getAttribute("data-offset"), SCRIPT_TYPE_MODIFIED);
 
   return {
-    original: normalizeDeclarativeText(originalScript.textContent ?? "", originalOffset),
-    modified: normalizeDeclarativeText(modifiedScript.textContent ?? "", modifiedOffset),
+    original: normalizeDeclarativeText(
+      decodeLt(originalScript.textContent ?? "", originalScript.getAttribute("data-lt")),
+      originalOffset,
+    ),
+    modified: normalizeDeclarativeText(
+      decodeLt(modifiedScript.textContent ?? "", modifiedScript.getAttribute("data-lt")),
+      modifiedOffset,
+    ),
     originalLanguage: originalScript.getAttribute("lang") || undefined,
     modifiedLanguage: modifiedScript.getAttribute("lang") || undefined,
   };

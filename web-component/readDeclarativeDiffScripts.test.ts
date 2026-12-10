@@ -86,6 +86,20 @@ describe("readDeclarativeDiffScripts", () => {
     });
   });
 
+  it("data-lt: &lt; is decoded only in the script which has the attribute", () => {
+    const text = body("<script>a();&lt;/script> &amp; &gt;");
+
+    const result = readDeclarativeDiffScripts(
+      fakeHost([
+        { type: "text/original", text },
+        { type: "text/modified", text, attrs: { "data-lt": "" } },
+      ]),
+    );
+
+    assert.strictEqual(result?.original, "<script>a();&lt;/script> &amp; &gt;");
+    assert.strictEqual(result?.modified, "<script>a();</script> &amp; &gt;");
+  });
+
   it("applies data-offset per script", () => {
     const result = readDeclarativeDiffScripts(
       fakeHost([

@@ -60,7 +60,7 @@ Monaco itself is not bundled. It is loaded at runtime from a public CDN (jsDeliv
 </div>
 ```
 
-The content of the two scripts is de-indented automatically. Optional `data-offset="2"` on a script indents every line by that many spaces afterwards. The text cannot contain `</script>` - use the JavaScript properties for that.
+The content of the two scripts is de-indented automatically. Optional `data-offset="2"` on a script indents every line by that many spaces afterwards. The text cannot contain `</script>`: use the JavaScript properties for that, or put `data-lt` on the script and write `&lt;/script>` (with `data-lt` every `&lt;` of that script is shown as `<`).
 
 ## 2. npm + ES modules
 
