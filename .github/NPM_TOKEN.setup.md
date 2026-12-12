@@ -2,12 +2,6 @@
 NPM TRUSTED PUBLISHING SETUP
 ============================
 
-Repository:
-https://github.com/stopsopa/monaco-editor-webcomponent
-
-Workflow:
-.github/workflows/tests.yml
-
 GOAL
 ----
 Publish npm packages through GitHub Actions using OIDC.
@@ -18,7 +12,9 @@ No NPM_TOKEN required.
 --------------------
 
 Go to:
-https://www.npmjs.com/package/composite-monaco-diff/access
+[https://www.npmjs.com/package/composite-monaco-diff/access](https://www.npmjs.com/settings/stopsopa-owner/packages) 
+find the package and go to `Settings` page
+press `Github Actions`
 
 ```
 Trusted Publisher:
